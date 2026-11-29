@@ -36,9 +36,9 @@ onMounted(load)
 <template>
   <div class="dashboard-main-body product-import-page">
     <header class="page-header"><div><p class="eyebrow">PRODUCT CATALOGUE</p><h1>Import products from Excel</h1><p>Upload your product workbook, resolve any issues, then save the reviewed products.</p></div><NuxtLink to="/admin/product/viewproducts" class="text-link">View products →</NuxtLink></header>
-    <div class="notice">The in-house barcode identifies each product. Matches update selling prices, cost, stock and any product type supplied in the template. New products and restored products are saved inactive. Review each action before confirming.</div>
+    <div class="notice">The in-house barcode identifies each product. Matches update the brand, selling prices, cost, stock and any product type supplied in the template. New products and restored products are saved inactive.</div>
     <p v-if="error || fileError" role="alert" class="error-box">{{ fileError || error }}</p>
-    <div v-if="receipt" class="success-box" role="status"><strong>Import #{{ receipt.job_id }} complete.</strong> {{ receipt.created }} added · {{ receipt.updated ?? 0 }} updated · {{ receipt.restored ?? 0 }} restored and updated.</div>
+    <div v-if="receipt" class="success-box" role="status"><strong>Import #{{ receipt.job_id }} complete.</strong> {{ receipt.created }} added · {{ receipt.updated ?? 0 }} updated · {{ receipt.restored ?? 0 }} restored and updated<span v-if="receipt.brands_created"> · {{ receipt.brands_created }} brands created</span>.</div>
     <section class="upload-card" aria-labelledby="upload-title">
       <h2 id="upload-title">1. Choose your workbook</h2>
       <a :href="templateUrl" class="text-link">Download Excel template</a>
