@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ImportLookup, ImportPreview } from '~/types/productImport'
-const props = defineProps<{ preview: ImportPreview; brandOptions: ImportLookup[]; canCreateBrands: boolean; categoryMap: Record<string, string>; brandMap: Record<string, string>; disabled: boolean }>()
-const newBrands = computed(() => props.preview.brands.filter(brand => brand.selected_id === 'new'))
-const needsBrandChoice = computed(() => props.preview.brands.some(brand => brand.selected_id === null && brand.source) || (!props.canCreateBrands && newBrands.value.length > 0))
+import type { ImportPreview } from '~/types/productImport'
+const props = defineProps<{ preview: ImportPreview; categoryMap: Record<string, string>; brandMap: Record<string, string>; disabled: boolean }>()
+const unmatched = computed(() => props.preview.brands.filter(brand => brand.source && brand.selected_id === null && !brand.candidates?.length))
+const ambiguous = computed(() => props.preview.brands.filter(brand => brand.candidates?.length))
 const emit = defineEmits<{ category: [key: string, value: string]; brand: [key: string, value: string] }>()
 const value = (event: Event) => (event.target as HTMLSelectElement).value
 </script>
@@ -11,10 +11,10 @@ const value = (event: Event) => (event.target as HTMLSelectElement).value
 <template>
   <section class="mapping-card" aria-labelledby="mapping-title">
     <h2 id="mapping-title">2. Match categories and brands</h2>
-    <div v-if="newBrands.length">
-      <h3>{{ canCreateBrands ? 'New brands to create on confirmation' : 'New brands requiring permission' }} ({{ newBrands.length }})</h3>
-      <ul class="new-brands">
-        <li v-for="brand in newBrands" :key="brand.key">{{ brand.source }}</li>
+    <div v-if="unmatched.length">
+      <h3>Unmatched names — products will have no brand</h3>
+      <ul class="unmatched-brands">
+        <li v-for="brand in unmatched" :key="brand.key">{{ brand.source }}</li>
       </ul>
     </div>
     <div v-for="group in preview.categories" :key="group.key" class="mapping-row">
@@ -25,15 +25,14 @@ const value = (event: Event) => (event.target as HTMLSelectElement).value
       </select>
       <small v-if="!group.options.length">No matching category found. Correct the workbook name or add the category in category management.</small>
     </div>
-    <details :open="needsBrandChoice">
-      <summary>{{ needsBrandChoice ? 'Review brand matches' : 'Change brand matches (optional)' }}</summary>
+    <details v-if="ambiguous.length" open>
+      <summary>Choose between brands with the same name</summary>
       <div class="brands-grid">
-        <div v-for="brand in preview.brands" :key="brand.key" class="mapping-row">
+        <div v-for="brand in ambiguous" :key="brand.key" class="mapping-row">
           <label :for="`brand-${brand.key}`">Brand: {{ brand.source }}</label>
           <select :id="`brand-${brand.key}`" :disabled="disabled" :value="brandMap[brand.key] ?? brand.selected_id ?? ''" @change="emit('brand', brand.key, value($event))">
             <option value="">Choose a brand</option>
-            <option v-for="option in brandOptions" :key="option.id" :value="String(option.id)">{{ option.name }}</option>
-            <option v-if="canCreateBrands" value="new">Create brand: {{ brand.source }}</option>
+            <option v-for="option in brand.candidates" :key="option.id" :value="String(option.id)">{{ option.name }} (#{{ option.id }})</option>
           </select>
         </div>
       </div>
@@ -48,6 +47,6 @@ const value = (event: Event) => (event.target as HTMLSelectElement).value
 .mapping-row select { padding: 10px; border: 1px solid #b9c6d8; border-radius: 7px; width: 100%; min-width: 0; background: white; color: #17243c; }
 .brands-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 0 20px; }
 .mapping-card h3 { margin: 14px 0 6px; font-size: 16px; }
-.new-brands { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-inline-start: 20px; list-style: disc; }
+.unmatched-brands { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-inline-start: 20px; list-style: disc; }
 .mapping-card details { margin-top: 18px; }.mapping-card summary { cursor: pointer; }
 </style>

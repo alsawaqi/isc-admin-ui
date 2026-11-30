@@ -36,7 +36,7 @@ onMounted(load)
 <template>
   <div class="dashboard-main-body product-import-page">
     <header class="page-header"><div><p class="eyebrow">PRODUCT CATALOGUE</p><h1>Import products from Excel</h1><p>Upload your product workbook, resolve any issues, then save the reviewed products.</p></div><NuxtLink to="/admin/product/viewproducts" class="text-link">View products →</NuxtLink></header>
-    <div class="notice">The in-house barcode identifies each product. Matches update the brand, selling prices, cost, stock and any product type supplied in the template. New products and restored products are saved inactive.</div>
+    <div class="notice">The importer matches by in-house barcode or SKU. Blank or unrecognised brands are saved as unassigned. If both identifiers are blank, copy the SKU shown in the preview into your sheet before making future edits. New products and restored products are saved inactive.</div>
     <p v-if="error || fileError" role="alert" class="error-box">{{ fileError || error }}</p>
     <div v-if="receipt" class="success-box" role="status"><strong>Import #{{ receipt.job_id }} complete.</strong> {{ receipt.created }} added · {{ receipt.updated ?? 0 }} updated · {{ receipt.restored ?? 0 }} restored and updated<span v-if="receipt.brands_created"> · {{ receipt.brands_created }} brands created</span>.</div>
     <section class="upload-card" aria-labelledby="upload-title">
@@ -57,7 +57,7 @@ onMounted(load)
       <span v-if="file" class="file-caption">{{ file.name }}</span>
     </section>
     <template v-if="preview">
-      <ProductImportMappings :preview="preview" :brand-options="lookups.brands" :can-create-brands="lookups.can_create_brands" :category-map="options.category_map" :brand-map="options.brand_map" :disabled="Boolean(busy)" @category="mapCategory" @brand="mapBrand" />
+      <ProductImportMappings :preview="preview" :category-map="options.category_map" :brand-map="options.brand_map" :disabled="Boolean(busy)" @category="mapCategory" @brand="mapBrand" />
       <p v-if="stale" class="notice" role="status">Settings changed. Click “Preview again” to check the updated mapping before importing.</p>
       <ProductImportPreview :preview="preview" />
       <div class="import-action"><p>{{ preview.summary.errors ? 'Correct the errors in your workbook or mappings, then preview again.' : 'Review the products and any warnings before saving.' }}</p><button type="button" class="primary" :disabled="!canImport" @click="commit">{{ busy === 'commit' ? 'Importing…' : `Confirm import of ${preview.summary.total} products` }}</button></div>

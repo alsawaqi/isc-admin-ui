@@ -31,7 +31,6 @@ function downloadIssues() {
       <span><strong>{{ preview.summary.blocked }}</strong> blocked</span>
       <span><strong>{{ preview.summary.errors }}</strong> errors</span>
       <span><strong>{{ preview.summary.warnings }}</strong> warnings</span>
-      <span><strong>{{ preview.summary.new_brands }}</strong> new brands</span>
     </div>
     <p v-for="issue in preview.issues.filter(i => i.row === 0)" :key="issue.field" class="error" role="alert">{{ issue.message }}</p>
     <label class="filter">Show rows
@@ -43,7 +42,7 @@ function downloadIssues() {
         <tbody>
           <tr v-for="row in visible" :key="row.row">
             <td>{{ row.row }}</td><td><strong v-if="!row.valid" class="error">Blocked</strong><span v-else>{{ labels[row.action] }}</span><small v-if="row.target_id">Product #{{ row.target_id }} · {{ !row.valid ? labels[row.action] : row.sku }}</small></td><td class="product-cell"><strong>{{ row.name }}</strong><small>SKU: {{ row.sku }}</small><small v-if="row.product_type">Type: {{ row.product_type }}</small><small>{{ row.description }}</small></td>
-            <td>{{ row.barcode }}</td><td>{{ row.brand }}<small v-if="row.previous_brand !== undefined">Previously {{ row.previous_brand ?? 'unassigned' }}</small></td><td>{{ row.stock ?? 'Missing' }}</td><td>{{ row.price ?? 'Missing' }}</td><td>{{ row.minimum ?? 'Missing' }}</td><td>{{ row.cost ?? 'Not supplied' }}</td>
+            <td>{{ row.barcode ?? 'No barcode' }}</td><td>{{ row.brand ?? 'Unassigned' }}<small v-if="row.previous_brand !== undefined">Previously {{ row.previous_brand ?? 'unassigned' }}</small></td><td>{{ row.stock ?? 'Missing' }}</td><td>{{ row.price ?? 'Missing' }}</td><td>{{ row.minimum ?? 'Missing' }}</td><td>{{ row.cost ?? 'Not supplied' }}</td>
             <td class="review-cell"><span v-if="!row.issues.length" class="ready">Ready</span><p v-for="(issue,index) in row.issues" :key="index" :class="issue.severity">{{ issue.message }}</p></td>
           </tr>
           <tr v-if="!visible.length"><td colspan="10">No rows match this filter.</td></tr>
