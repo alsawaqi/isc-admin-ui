@@ -23,7 +23,7 @@ interface Product {
   Product_Brand_Id: any;
   Product_Manufacture_Id: any;
   Product_Name: string;
-  Product_Name_ar: string;
+  Product_Name_Ar: string;
   Product_Description: string;
   Inhouse_Barcode_Source: string | null;
   Product_Sku: string;
@@ -32,7 +32,7 @@ interface Product {
   Product_Price: number;
   Product_Stock: number;
   volume_type: string;
-   Weight_Kg: number;
+  Weight_Kg: number | string | null;
     Length_Cm: number;
     Width_Cm: number;
     Height_Cm: number;
@@ -88,7 +88,7 @@ const form = ref<Product>({
   Product_Brand_Id: '',
   Product_Manufacture_Id: '',
   Product_Name: '',
-  Product_Name_ar: '',
+  Product_Name_Ar: '',
   Product_Description: '',
   Inhouse_Barcode_Source: null,
   Product_Sku: '',
@@ -489,8 +489,7 @@ onMounted(async () => {
                     <span class="icon">
                       <iconify-icon icon="mdi:translate"></iconify-icon>
                     </span>
-                    <input type="text" v-model="form.Product_Name_ar" class="form-control" placeholder="Enter Arabic Name"
-                      required />
+                    <input type="text" v-model="form.Product_Name_Ar" class="form-control" placeholder="Enter Arabic Name" />
                   </div>
                 </div>
 
@@ -501,8 +500,7 @@ onMounted(async () => {
                     <span class="icon">
                       <iconify-icon icon="mdi:text-box-outline"></iconify-icon>
                     </span>
-                    <input type="text" v-model="form.Product_Description" class="form-control" placeholder="Enter Description"
-                      required />
+                    <input type="text" v-model="form.Product_Description" class="form-control" placeholder="Enter Description" />
                   </div>
                 </div>
 
@@ -563,8 +561,8 @@ onMounted(async () => {
                     <span class="icon">
                       <!-- you can add a weight icon here -->
                     </span>
-                    <input type="number" v-model="form.Weight_Kg" class="form-control" placeholder="Enter Weight (Kg)"
-                      required />
+                    <input type="number" min="0" max="9999999.999" step="0.001" v-model="form.Weight_Kg"
+                      class="form-control" placeholder="Enter Weight (Kg)" />
                   </div>
                 </div>
 
