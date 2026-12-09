@@ -68,6 +68,7 @@ interface ProductBrand {
 
 const route = useRoute();
 const id = computed(() => route.params.id);
+const weightInput = ref<HTMLInputElement | null>(null);
 const expectedOfferStock = ref(0);
 const offerParams = computed(() => route.query.vendor_offer_id ? { vendor_offer_id: Number(route.query.vendor_offer_id) } : {});
 
@@ -274,6 +275,8 @@ const saveBulkPrices = async (): Promise<void> => {
 }
 
 const updateproducts = async (): Promise<void> => {
+
+  if (weightInput.value && !weightInput.value.reportValidity()) return;
 
   if (priceBelowMinimum.value) {
     alert(`Price cannot be below the minimum selling price (${Number(form.value.Minimum_Selling_Price || 0).toFixed(3)}).`)
@@ -561,7 +564,7 @@ onMounted(async () => {
                     <span class="icon">
                       <!-- you can add a weight icon here -->
                     </span>
-                    <input type="number" min="0" max="9999999.999" step="0.001" v-model="form.Weight_Kg"
+                    <input ref="weightInput" type="number" min="0" max="9999999.999" step="0.001" v-model="form.Weight_Kg"
                       class="form-control" placeholder="Enter Weight (Kg)" />
                   </div>
                 </div>

@@ -5,3 +5,5 @@ On December 9, 2026, the local checkout and VPS both ran `32941d8`. The Nuxt edi
 The Arabic name input used a different key from the API response. The weight input used the browser's default whole-number step although the API stores fractional kilograms.
 
 Before editing, all 23 tests in `nuxt-app/tests` passed. The admin UI deployment workflow builds Nuxt and checks the published service. This baseline covers the edit page and its API contract.
+
+The standalone TypeScript check also reports TS18046 on the router in `nuxt-app/plugins/axios.ts:58`. That plugin is outside the product edit change.
