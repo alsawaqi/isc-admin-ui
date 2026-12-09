@@ -3,6 +3,8 @@ import { ref, onMounted, watch, computed } from 'vue'
 import {definePageMeta, useNuxtApp} from '#imports'
 import { useFlashStore } from '~/stores/flashs'
 import { apiErrorMessage } from '~/utils/apiError'
+import { isAxiosError } from 'axios'
+import SpecificationValueUsage from '~/components/admin/product/SpecificationValueUsage.vue'
 const flash = useFlashStore()
 definePageMeta({
   layout: 'admin',
@@ -50,10 +52,18 @@ interface SpecHeaderVM {
   _newVal?: string
 }
 
+const usageValue = ref<{ id: number; value: string } | null>(null)
 const warnIfValueInUse = (value: SpecValueVM) => {
-  if (!value.in_use) return false
-  flash.error(`A product uses “${value.value || value._prev}”. Remove or replace it on the product first, then try again.`)
+  if (!value.in_use || !value.id) return false
+  usageValue.value = { id: value.id, value: value.value || value._prev || '' }
   return true
+}
+
+function markValueUnused(id: number) {
+  for (const header of headers.value) {
+    const value = header.values.find(item => item.id === id)
+    if (value) value.in_use = false
+  }
 }
 
 
@@ -198,6 +208,10 @@ const submitSpecs = async () => {
     flash.success('Specifications saved successfully.')
     await fetchSpecs()
   } catch (e) {
+    if (isAxiosError(e) && e.response?.status === 409 && e.response.data?.specification_value?.id) {
+      usageValue.value = e.response.data.specification_value
+      return
+    }
     flash.error(apiErrorMessage(e))
     
   }
@@ -256,6 +270,8 @@ onMounted(async () => {
 
 <template>
   <div class="dashboard-main-body">
+    <SpecificationValueUsage v-if="usageValue" :key="usageValue.id" :value="usageValue"
+      @close="usageValue = null" @unused="markValueUnused" />
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
       <h6 class="fw-semibold mb-0" style="color: #4345e3">View Product Features/Specifications</h6>
       <ul class="d-flex align-items-center gap-2">

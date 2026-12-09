@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { definePageMeta, useNuxtApp } from '#imports';
+import { definePageMeta, useNuxtApp, useRoute } from '#imports';
 
 import { useFlashStore } from '~/stores/flashs'
 definePageMeta({
@@ -12,6 +12,7 @@ import { ref, onMounted,  watch, nextTick, reactive } from 'vue'
 const { $axios, $r2Url } = (useNuxtApp() as any);
 
 const flash = useFlashStore()
+const route = useRoute()
 
 
 const table = reactive({
@@ -359,13 +360,18 @@ const saveBarcodes = async () => {
 }
 
 
-const openSpecModal = async (productId: number) => {
-  currentProductId = productId
+const openSpecModal = async (productId: number, valueId?: number) => {
   try {
     const res = await $axios.get(`/api/product-specifications/${productId}`)
-
-
-    productSpecs.value = res.data.map((s: any) => {
+    const rows = valueId
+      ? res.data.filter((s: any) => Number(s.product_specification_value_id) === valueId)
+      : res.data
+    if (valueId && !rows.length) {
+      flash.info('This value is no longer selected in this product’s specification editor.')
+      return
+    }
+    currentProductId = productId
+    productSpecs.value = rows.map((s: any) => {
       const options = (s.options || []).map((v: any) => ({
         id: String(v.id),
         value: v.value
@@ -407,6 +413,7 @@ const openSpecModal = async (productId: number) => {
     showSpecModal.value = true
   } catch (err) {
     console.error('Failed to fetch product specs', err)
+    flash.error('Could not open the product specifications. Reload the page to try again.')
   }
 }
 
@@ -608,9 +615,13 @@ const restoreProduct = async (product: Products) => {
 
 
 onMounted(async () => {
+  const productId = Number(route.query.spec_product_id)
+  const valueId = Number(route.query.spec_value_id)
   await Promise.all([
     fetchDepartmentOptions(),
     fetchProducts(),
+    Number.isSafeInteger(productId) && productId > 0 && Number.isSafeInteger(valueId) && valueId > 0
+      ? openSpecModal(productId, valueId) : undefined,
   ]);
 });
 
@@ -914,7 +925,7 @@ onMounted(async () => {
         <div class="modal-dialog modal-lg">
           <div class="modal-content">
             <div class="modal-header">
-              <h5 class="modal-title">Edit Specifications</h5>
+              <h5 class="modal-title">Edit Specifications · Product #{{ currentProductId }}</h5>
               <button type="button" class="btn-close" @click="showSpecModal = false"></button>
             </div>
 
