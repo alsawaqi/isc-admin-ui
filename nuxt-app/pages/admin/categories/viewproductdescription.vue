@@ -2,6 +2,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import {definePageMeta, useNuxtApp} from '#imports'
 import { useFlashStore } from '~/stores/flashs'
+import { apiErrorMessage } from '~/utils/apiError'
 const flash = useFlashStore()
 definePageMeta({
   layout: 'admin',
@@ -34,6 +35,8 @@ type InputType = 'text' | 'number' | 'select' | 'multiselect' | 'boolean'
 interface SpecValueVM {
   id?: number
   value: string
+  in_use?: boolean
+  _prev?: string
 }
 interface SpecHeaderVM {
   id?: number
@@ -47,10 +50,10 @@ interface SpecHeaderVM {
   _newVal?: string
 }
 
-interface SpecValueVM {
-  id?: number
-  value: string
-  _prev?: string   // last value before editing (for revert)
+const warnIfValueInUse = (value: SpecValueVM) => {
+  if (!value.in_use) return false
+  flash.error(`A product uses “${value.value || value._prev}”. Remove or replace it on the product first, then try again.`)
+  return true
 }
 
 
@@ -66,6 +69,11 @@ const commitValueEdit = (specIndex: number, valueIndex: number) => {
 
   // Empty? remove it (and track deletion if it existed)
   if (!newVal) {
+    if (v.in_use) {
+      v.value = v._prev ?? v.value
+      warnIfValueInUse(v)
+      return
+    }
     if (v.id) removedValueIds.value.push(v.id)
     spec.values.splice(valueIndex, 1)
     return
@@ -159,7 +167,7 @@ const fetchSpecs = async () => {
     show_in_filters: !!(d.show_in_filters ?? d.is_active),
     show_in_table: !!(d.show_in_table ?? d.is_active),
     sort_order: Number(d.sort_order ?? 0),
-    values: (d.values || []).map((v: any) => ({ id: v.id, value: v.value })),
+    values: (d.values || []).map((v: any) => ({ id: v.id, value: v.value, in_use: !!v.in_use })),
     _newVal: ''
   }))
   removedDescIds.value = []
@@ -190,7 +198,7 @@ const submitSpecs = async () => {
     flash.success('Specifications saved successfully.')
     await fetchSpecs()
   } catch (e) {
-    flash.error('Failed to save specifications: ' + (e as any).message)
+    flash.error(apiErrorMessage(e))
     
   }
 }
@@ -198,12 +206,14 @@ const submitSpecs = async () => {
 
 const removeSpecHeader = (index: number) => {
   const h = headers.value[index]
+  if (h.values.some(warnIfValueInUse)) return
   if (h?.id) removedDescIds.value.push(h.id)
   headers.value.splice(index, 1)
 }
 
 const removeSpecValue = (specIndex: number, valueIndex: number) => {
   const val = headers.value[specIndex].values[valueIndex]
+  if (warnIfValueInUse(val)) return
   if (val?.id) removedValueIds.value.push(val.id)
   headers.value[specIndex].values.splice(valueIndex, 1)
 }

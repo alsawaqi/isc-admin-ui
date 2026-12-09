@@ -2,11 +2,12 @@
 import axios from 'axios'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
-import { defineNuxtPlugin, useRuntimeConfig } from '#app'
+import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#app'
 import { useAuth } from '~/stores/auth'
 
-export default defineNuxtPlugin((nuxtApp) => {
+export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig()
+  const router = useRouter()
 
   const instance = axios.create({
     baseURL: config.public.apiBase as string,
@@ -48,13 +49,11 @@ export default defineNuxtPlugin((nuxtApp) => {
       NProgress.done()
 
       const status = error.response?.status
-      const router = nuxtApp.$router
-      const auth = useAuth()
       
 
       // session/token invalid → logout & go to login
       if (status === 401 || status === 419) {
-        auth.logout()
+        useAuth().logout()
         await router.push('/') // your login route
       }
 
