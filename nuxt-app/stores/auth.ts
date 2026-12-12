@@ -1,55 +1,51 @@
-// stores/auth.ts
-import { useNuxtApp } from '#imports'
+import { clearNuxtState, useNuxtApp } from '#imports'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import {
+  adminProfile,
+  clearAdminSession,
+  readAdminSession,
+  refreshAdminProfile,
+  saveAdminSession,
+} from '~/utils/adminSession.js'
 
 export const useAuth = defineStore('auth', () => {
-  const user = ref<any>(null)
-  const permissions = ref<string[]>([])
+  const user = ref<ReturnType<typeof adminProfile>>(null)
+  const permissions = computed<string[]>(() => user.value?.permissions ?? [])
   const token = ref<string | null>(null)
 
-  const setAuth = (u: any, t: string) => {
-    user.value = u
-    permissions.value = u?.permissions || []
-    token.value = t
-
-    if (process.client) {
-      localStorage.setItem('token', t)
-      localStorage.setItem('user', JSON.stringify(u))
-    }
+  const setAuth = (account: unknown, accessToken: string, remember = false) => {
+    user.value = adminProfile(account)
+    token.value = accessToken
+    if (import.meta.client) saveAdminSession(accessToken, user.value, remember)
   }
 
   const logout = () => {
     user.value = null
-    permissions.value = []
     token.value = null
-
-    if (process.client) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
+    if (import.meta.client) {
+      clearAdminSession()
+      clearNuxtState('product-activation-return')
     }
   }
 
   const hydrateFromStorage = () => {
-    if (!process.client) return
-    const storedToken = localStorage.getItem('token')
-    const storedUser = localStorage.getItem('user')
-
-    token.value = storedToken
-    user.value = storedUser ? JSON.parse(storedUser) : null
-    permissions.value = user.value?.permissions || []
+    if (!import.meta.client || token.value) return
+    const session = readAdminSession()
+    token.value = session?.token ?? null
+    user.value = session?.user ?? null
   }
 
   const fetchUser = async () => {
-    const { $axios } = (useNuxtApp() as any)
-    const res = await $axios.get('/api/user')
-    user.value = res.data
-    permissions.value = res.data?.permissions || []
+    const requestedToken = token.value
+    if (!requestedToken) return
 
-    // if you want, sync user back to localStorage:
-    if (process.client) {
-      localStorage.setItem('user', JSON.stringify(res.data))
-    }
+    const { $axios } = useNuxtApp()
+    const { data } = await $axios.get('/api/user')
+    if (token.value !== requestedToken) return
+
+    user.value = adminProfile(data)
+    if (import.meta.client) refreshAdminProfile(requestedToken, user.value)
   }
 
   return { user, permissions, token, setAuth, logout, hydrateFromStorage, fetchUser }

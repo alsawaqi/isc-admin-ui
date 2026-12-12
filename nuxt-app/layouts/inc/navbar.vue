@@ -109,8 +109,8 @@ const logout = async () => {
 
     try {
         await $axios.post('/api/logout')
-    } catch (err) {
-        console.error('Logout failed', err)
+    } catch {
+        // Clear local access even if the server cannot be reached.
     } finally {
         auth.logout()
         await navigateTo('/');

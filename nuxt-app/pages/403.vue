@@ -22,7 +22,7 @@ const allowedLabel = computed(() => {
 })
 
 onMounted(async () => {
-  if (!auth.permissions.length && localStorage.getItem('token')) {
+  if (!auth.permissions.length && auth.token) {
     try {
       await auth.fetchUser()
     } catch {

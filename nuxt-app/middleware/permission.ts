@@ -1,10 +1,11 @@
 import { defineNuxtRouteMiddleware, navigateTo } from '#imports'
+import { useAuth } from '~/stores/auth'
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (!import.meta.client) return
 
-  const token = localStorage.getItem('token')
-  if (!token) {
+  const auth = useAuth()
+  if (!auth.token) {
     return navigateTo('/')
   }
 
@@ -18,9 +19,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!requiredPermissions.length) return
 
   try {
-    const { useAuth } = await import('~/stores/auth')
-    const auth = useAuth()
-
     if (!auth.permissions.length) {
       await auth.fetchUser()
     }
@@ -35,8 +33,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
         query: { from: to.fullPath },
       })
     }
-  } catch (e) {
-    console.error('Permission check failed:', e)
+  } catch {
     return navigateTo('/')
   }
 })

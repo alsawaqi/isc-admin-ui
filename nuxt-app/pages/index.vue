@@ -1,154 +1,137 @@
 <script setup lang="ts">
-import { definePageMeta, useNuxtApp } from '#imports'
-import { useFlashStore } from '~/stores/flashs'
+import { definePageMeta, useHead, useNuxtApp } from '#imports'
 import { ref } from 'vue'
+import { isAxiosError } from 'axios'
 import { useAuth } from '~/stores/auth'
+import { useFlashStore } from '~/stores/flashs'
 import { getAdminLandingPath } from '~/utils/adminAccess'
 
-
-
-definePageMeta({
-  layout: 'login'
-})
-
+definePageMeta({ layout: 'login' })
+useHead({ title: 'Sign in · ISC Admin' })
 
 const auth = useAuth()
- 
-const loading = ref<boolean>(false);
-const email = ref<string>('');
-const password = ref<string>('');
-const error = ref<string>('');
 const flash = useFlashStore()
-const { $axios } = (useNuxtApp() as any)
+const { $axios } = useNuxtApp()
+const email = ref('')
+const password = ref('')
+const remember = ref(false)
+const showPassword = ref(false)
+const showHelp = ref(false)
+const loading = ref(false)
+const error = ref('')
 
-const login = async (): Promise<void> => {
+async function login() {
+  if (loading.value) return
   loading.value = true
   error.value = ''
-
+  showPassword.value = false
   try {
-    const res = await $axios.post('/api/login', {
-      email: email.value,
-      password: password.value
+    const { data } = await $axios.post('/api/login', {
+      email: email.value.trim(),
+      password: password.value,
     })
+    if (!data?.user || !data.token) throw new Error('Incomplete login')
+    auth.setAuth(data.user, data.token, remember.value)
+    if (!auth.permissions.length) await auth.fetchUser()
 
-    // API returns: { message, token, user }
-    const token = res.data.token
-    const user  = res.data.user
-
- 
-    auth.setAuth(user, token)
-
-    if (!auth.permissions.length) {
-      await auth.fetchUser()
-    }
-
-    const redirectTo = getAdminLandingPath(auth.permissions)
-
-    flash.showWelcome(user?.User_Name || 'Welcome', redirectTo, 2200)
- } catch (err: any) {
-  const res = err.response
-
-  if (res?.status === 422 && res.data?.errors) {
-    // grab the first validation error message
-    const firstError = Object.values(res.data.errors)[0] as string[] | undefined
-    error.value = firstError?.[0] || 'Validation error'
-  } else {
-    error.value = res?.data?.message || 'Login failed'
-  }
-
-  console.error('Login error:', res?.data || err.message)
-}
-finally {
+    password.value = ''
+    flash.showWelcome(data.user.User_Name, getAdminLandingPath(auth.permissions), 900)
+  } catch (cause) {
+    auth.logout()
     loading.value = false
+    const status = isAxiosError(cause) ? cause.response?.status : undefined
+    if (status === 401 || status === 422) {
+      error.value = 'Check your email address and password and try again.'
+    } else if (status === 403) {
+      error.value = 'Access is blocked. Contact your administrator.'
+    } else if (status === 429) {
+      error.value = 'Too many sign-in attempts. Please wait before trying again.'
+    } else {
+      error.value = 'We couldn’t sign you in. Check your connection and try again.'
+    }
   }
 }
-
- 
- 
 </script>
 
 <template>
-   <section class="auth bg-base d-flex flex-wrap">
-  <div class="auth-left d-lg-block d-none">
-    <div class="d-flex align-items-center flex-column h-100 justify-content-center">
-      <img src="https://isc-depot.com/uploads/banner/203374356.jpg" alt="">
-    </div>
-  </div>
-
-  <div class="auth-right py-32 px-24 d-flex flex-column justify-content-center">
-    <div class="max-w-464-px mx-auto w-100">
-      <div>
-        <a href="#" class="mb-40 max-w-290-px">
-          <img src="https://midnightblue-llama-681520.hostingersite.com/logonew1.jpg" alt="">
-        </a>
-        <h4 class="mb-12">Sign In to your Account</h4>
-        <p class="mb-8 text-secondary-light text-lg">
-          Welcome back! please enter your detail
-        </p>
-
-        <!-- 🔴 Error message -->
-        <div v-if="error" class="alert alert-danger mb-24">
-          {{ error }}
-        </div>
-      </div>
-
+  <main class="sign-in">
+    <section aria-labelledby="sign-in-title">
+      <img src="/logo.jpg" alt="ISC" width="106" height="52">
+      <h1 id="sign-in-title">Admin sign in</h1>
       <form @submit.prevent="login">
-        <div class="icon-field mb-16">
-          <span class="icon top-50 translate-middle-y">
-            <iconify-icon icon="mage:email"></iconify-icon>
-          </span>
-          <input
-            type="email"
-            v-model="email"
-            class="form-control h-56-px bg-neutral-50 radius-12"
-            placeholder="Email"
-          >
+        <div v-if="error" role="alert" class="alert alert-danger mb-0">{{ error }}</div>
+        <div>
+          <label for="admin-email">Email address</label>
+          <input id="admin-email" v-model="email" type="email" name="email" autocomplete="username"
+            class="form-control" required :disabled="loading">
         </div>
-
-        <div class="position-relative mb-20">
-          <div class="icon-field">
-            <span class="icon top-50 translate-middle-y">
-              <iconify-icon icon="solar:lock-password-outline"></iconify-icon>
-            </span>
-            <input
-              type="password"
-              v-model="password"
-              class="form-control h-56-px bg-neutral-50 radius-12"
-              id="your-password"
-              placeholder="Password"
-            >
-          </div>
-          <span
-            class="toggle-password ri-eye-line cursor-pointer position-absolute end-0 top-50 translate-middle-y me-16 text-secondary-light"
-            data-toggle="#your-password"
-          ></span>
-        </div>
-
-        <div class="">
-          <div class="d-flex justify-content-between gap-2">
-            <div class="form-check style-check d-flex align-items-center">
-              <input class="form-check-input border border-neutral-300" type="checkbox" value="" id="remeber">
-              <label class="form-check-label" for="remeber">Remember me</label>
-            </div>
-            <a href="#" class="text-primary-600 fw-medium">Forgot Password?</a>
+        <div>
+          <label for="your-password">Password</label>
+          <div class="password-field">
+            <input id="your-password" v-model="password" :type="showPassword ? 'text' : 'password'"
+              name="password" autocomplete="current-password" class="form-control" required :disabled="loading">
+            <button type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'"
+              aria-controls="your-password" @click="showPassword = !showPassword">
+              <i aria-hidden="true" :class="showPassword ? 'ri-eye-off-line' : 'ri-eye-line'" />
+            </button>
           </div>
         </div>
-
-        <button
-          class="btn btn-primary text-sm btn-sm px-12 py-16 w-100 radius-12 mt-32"
-          :disabled="loading || !password || !email"
-        >
-          <span
-            v-if="loading"
-            class="spinner-border spinner-border-sm me-2"
-            role="status"
-            aria-hidden="true"
-          ></span>
-          Sign In
+        <div class="options">
+          <label><input v-model="remember" type="checkbox" :disabled="loading"> Remember me</label>
+          <button type="button" aria-controls="access-help" :aria-expanded="showHelp"
+            @click="showHelp = !showHelp">Forgot password?</button>
+        </div>
+        <p v-show="showHelp" id="access-help">
+          Ask your system administrator to reset your password for your registered email address.
+          Never share your password.
+        </p>
+        <button type="submit" class="btn btn-primary" :disabled="loading || !email.trim() || !password">
+          {{ loading ? 'Signing in…' : 'Sign in' }}
         </button>
       </form>
-    </div>
-  </div>
-</section>
-
+    </section>
+  </main>
 </template>
+
+<style scoped>
+.sign-in {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #f3f6fa;
+  padding: 18px;
+  color: #16263b;
+}
+section {
+  width: min(100%, 444px);
+  min-width: 0;
+  background: white;
+  padding: clamp(22px, 5vw, 42px);
+  border: 1px solid #dce4ed;
+  box-shadow: 0 12px 36px #183e6410;
+  border-radius: 18px;
+}
+#sign-in-title { margin: 24px 0; font-size: 26px !important; line-height: 1.25; color: inherit; }
+form { display: grid; gap: 18px; }
+label, button { font-size: 14px; font-weight: 500; }
+.form-control {
+  margin-top: 6px;
+  min-height: 48px;
+  font-size: 16px;
+  color: inherit;
+  background: white;
+  border-color: #bcc9d7;
+}
+.password-field { position: relative; }
+.password-field input { padding-inline-end: 48px; }
+.password-field button { position: absolute; inset: 0 0 0 auto; width: 48px; font-size: 21px; color: #485c72; }
+.options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.options label, .options button { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.options button { color: #184ead; }
+.options input { accent-color: #2052b9; width: 17px; height: 17px; }
+p { background: #eef5ff; color: #264569; font-size: 14px; padding: 12px; border-radius: 8px; margin: 0; }
+.btn { background: #1d55bd; border-color: #1d55bd; min-height: 48px; font-size: 16px; }
+.btn:hover { background: #174594; }
+:focus-visible { outline: 3px solid #4b83df; outline-offset: 2px; }
+</style>

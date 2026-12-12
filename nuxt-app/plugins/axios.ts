@@ -1,13 +1,20 @@
 // plugins/axios.ts
-import axios from 'axios'
+import axios, { type AxiosInstance } from 'axios'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#app'
 import { useAuth } from '~/stores/auth'
 
-export default defineNuxtPlugin(() => {
+declare module '#app' {
+  interface NuxtApp {
+    $axios: AxiosInstance
+  }
+}
+
+export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig()
   const router = useRouter()
+  const auth = useAuth()
 
   const instance = axios.create({
     baseURL: config.public.apiBase as string,
@@ -20,15 +27,11 @@ export default defineNuxtPlugin(() => {
   }
 
   instance.interceptors.request.use((config) => {
-    NProgress.start()
-
-    if (process.client) {
-      const auth = useAuth()
-      // if first load, hydrate from localStorage
-      if (!auth.token) auth.hydrateFromStorage()
-
-      if (auth.token) {
-        config.headers.Authorization = `Bearer ${auth.token}`
+    if (import.meta.client) {
+      NProgress.start()
+      if (config.url !== '/api/login') {
+        auth.hydrateFromStorage()
+        if (auth.token) config.headers.Authorization = `Bearer ${auth.token}`
       }
 
       const csrfToken = getCookie('XSRF-TOKEN')
@@ -42,25 +45,22 @@ export default defineNuxtPlugin(() => {
 
   instance.interceptors.response.use(
     (response) => {
-      NProgress.done()
+      if (import.meta.client) NProgress.done()
       return response
     },
     async (error) => {
-      NProgress.done()
+      if (import.meta.client) {
+        NProgress.done()
+        const status = error.response?.status
+        const sentToken = error.config?.headers?.Authorization
 
-      const status = error.response?.status
-      
-
-      // session/token invalid → logout & go to login
-      if (status === 401 || status === 419) {
-        useAuth().logout()
-        await router.push('/') // your login route
+        // An earlier request can expire after the user has signed in again.
+        if ((status === 401 || status === 419) && auth.token && sentToken === `Bearer ${auth.token}`) {
+          auth.logout()
+          // The initial route guard owns redirects until hydration finishes.
+          if (!nuxtApp.isHydrating) await router.replace('/')
+        }
       }
-
- 
-      // if (status === 403) {
-      //   await router.push('/forbidden')
-      // }
 
       return Promise.reject(error)
     }

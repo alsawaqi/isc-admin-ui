@@ -5,7 +5,7 @@ import { effectScope, nextTick } from 'vue'
 
 const { useProductTable } = await createJiti(import.meta.url).import('../composables/useProductTable.ts')
 
-function setup(t, owner = 'company') {
+function setup(t, owner = 'company', initial) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const scope = effectScope()
   t.after(() => scope.stop())
@@ -19,7 +19,7 @@ function setup(t, owner = 'company') {
       })
     },
   }
-  const list = scope.run(() => useProductTable(api, owner, error => errors.push(error)))
+  const list = scope.run(() => useProductTable(api, owner, error => errors.push(error), initial))
   return { ...list, scope, errors, requests }
 }
 
@@ -168,4 +168,72 @@ test('leaving the page cancels scheduled and active reads', async t => {
   assert.equal(requests.length, 1)
   assert.ok(requests[0].signal.aborted)
   assert.deepEqual(products.value, [])
+})
+
+const { isActive, pageNumbers, productIdentity } = await createJiti(import.meta.url).import('../utils/activationProducts.ts')
+
+test('page links stay bounded with a large catalogue and include the current page', () => {
+  assert.deepEqual(pageNumbers(1, 1), [1])
+  assert.deepEqual(pageNumbers(1, 932), [1, 2, 3, 4, 5])
+  assert.deepEqual(pageNumbers(466, 932), [464, 465, 466, 467, 468])
+  assert.deepEqual(pageNumbers(932, 932), [928, 929, 930, 931, 932])
+})
+
+test('seller status and confirmation distinguish two offers for one product', () => {
+  const item = { id: 84, Product_Name: 'Motor', Product_Code: 'M01', Is_Active: 1 }
+  assert.equal(productIdentity(item), 'Motor (M01)')
+  const first = { ...item, Vendor_Offer_Id: 12, Offer_Is_Active: false, vendor: { Trade_Name: 'North' } }
+  const second = { ...item, Vendor_Offer_Id: 15, Offer_Is_Active: true, vendor: { Trade_Name: 'South' } }
+  assert.equal(isActive(first), false)
+  assert.equal(isActive(second), true)
+  assert.equal(productIdentity(first, true), 'Motor (M01) · North · Offer #12')
+  assert.equal(productIdentity(second, true), 'Motor (M01) · South · Offer #15')
+  assert.equal(productIdentity({ id: 3, Product_Name: 'Pump' }), 'Pump (#3)')
+})
+
+for (const owner of ['company', 'vendor']) {
+  test(owner + ' restores dependent filters and the edited page in a single list request', async t => {
+    const initial = {
+      table: {
+        page: 6, perPage: 15, search: 'gear', sortBy: 'id', sortDir: 'desc', vendorId: 22,
+        productDepartmentId: 3, productSubDepartmentId: 4, productSubSubDepartmentId: 5,
+      },
+      viewMode: 'current',
+    }
+    const { requests, fetchProducts, table } = setup(t, owner, initial)
+    const read = fetchProducts()
+    await nextTick()
+    assert.deepEqual(requests.map(r => r.path), [
+      '/api/sub-departments/3', '/api/sub-sub-departments/4', '/api/productmaster',
+    ])
+    const { params } = requests[2]
+    assert.equal(params.owner, owner)
+    assert.equal(params.vendor_id, owner === 'vendor' ? 22 : undefined)
+    assert.equal(params.product_sub_sub_department_id, 5)
+    assert.equal(params.page, 6)
+    requests[2].resolve(page('Gear', 180))
+    await read
+    assert.equal(table.page, 6)
+    table.productDepartmentId = 10
+    assert.equal(table.page, 1)
+    assert.equal(table.productSubDepartmentId, '')
+    assert.equal(table.productSubSubDepartmentId, '')
+  })
+}
+
+test('removing the last product on a page returns to the last remaining page', async t => {
+  const { requests, table, products, loading } = setup(t)
+  table.page = 5
+  await nextTick()
+  requests[0].resolve({ data: [], total: 40, last_page: 4 })
+  await nextTick()
+  await nextTick()
+  assert.equal(requests.length, 2)
+  assert.equal(requests[1].params.page, 4)
+  assert.equal(loading.value, true)
+  requests[1].resolve(page('Last', 40))
+  await nextTick()
+  assert.equal(table.page, 4)
+  assert.equal(products.value[0].name, 'Last')
+  assert.equal(loading.value, false)
 })

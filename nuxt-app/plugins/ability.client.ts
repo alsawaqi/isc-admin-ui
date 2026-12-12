@@ -1,29 +1,22 @@
-import { AbilityBuilder, createMongoAbility } from '@casl/ability' // 👈 also fixes deprecation warning
-import { defineNuxtPlugin, useRuntimeConfig } from '#app'
+import { AbilityBuilder, createMongoAbility } from '@casl/ability'
+import { defineNuxtPlugin } from '#app'
+import { watch } from 'vue'
+import { useAuth } from '~/stores/auth'
+
 export default defineNuxtPlugin(() => {
-  if (!process.client) return // ✅ ensures it runs only in browser
+  const auth = useAuth()
+  const ability = createMongoAbility()
 
-  const { can, rules } = new AbilityBuilder(createMongoAbility)
-
-  try {
-    const userJson = localStorage.getItem('user')
-    const user = userJson ? JSON.parse(userJson) : { permissions: [] }
-
-    user.permissions?.forEach((perm: string) => {
-      const [action, subject] = perm.split(' ')
+  watch(() => auth.permissions, (permissions) => {
+    const { can, rules } = new AbilityBuilder(createMongoAbility)
+    for (const permission of permissions) {
+      const [action, subject] = permission.split(' ')
       if (action && subject) {
         can(action, subject.charAt(0).toUpperCase() + subject.slice(1))
       }
-    })
-  } catch (e) {
-    console.warn('Error loading permissions from localStorage', e)
-  }
-
-  const ability = createMongoAbility(rules)
-
-  return {
-    provide: {
-      ability
     }
-  }
+    ability.update(rules)
+  }, { immediate: true, flush: 'sync' })
+
+  return { provide: { ability } }
 })

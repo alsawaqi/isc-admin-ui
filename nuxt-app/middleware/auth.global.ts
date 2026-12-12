@@ -1,34 +1,38 @@
-import { defineNuxtRouteMiddleware, useAuth, navigateTo } from '#imports'
+import { defineNuxtRouteMiddleware, useAuth, navigateTo, useNuxtApp } from '#imports'
 import { getAdminLandingPath } from '~/utils/adminAccess'
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (!import.meta.client) return
 
-  const token = localStorage.getItem('token')
+  const nuxtApp = useNuxtApp()
+  // During hydration the document still contains the original route's server HTML.
+  const redirect = (path: string) => navigateTo(path, { external: nuxtApp.isHydrating, replace: true })
   const auth = useAuth()
+  auth.hydrateFromStorage()
+  const token = auth.token
 
   if (to.path.startsWith('/admin')) {
-    if (!token) return navigateTo('/')
+    if (!token) return redirect('/')
 
     try {
       await auth.fetchUser()
 
       if (to.path === '/admin' || to.path === '/admin/') {
         const landingPath = getAdminLandingPath(auth.permissions)
-        if (landingPath !== '/admin') return navigateTo(landingPath)
+        if (landingPath !== '/admin') return redirect(landingPath)
       }
     } catch {
-      localStorage.removeItem('token')
-      return navigateTo('/')
+      if (auth.token === token) auth.logout()
+      return redirect('/')
     }
   }
 
   if (to.path === '/' && token) {
     try {
       await auth.fetchUser()
-      return navigateTo(getAdminLandingPath(auth.permissions))
+      return redirect(getAdminLandingPath(auth.permissions))
     } catch {
-      localStorage.removeItem('token')
+      if (auth.token === token) auth.logout()
     }
   }
 })

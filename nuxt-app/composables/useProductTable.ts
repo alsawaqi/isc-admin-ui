@@ -12,12 +12,8 @@ type ProductPage<T> = {
   last_page: number
 }
 
-export function useProductTable<T>(
-  api: Pick<AxiosInstance, 'get'>,
-  owner: 'company' | 'vendor',
-  reportError: (message: string) => void,
-) {
-  const table = reactive({
+function defaultTable() {
+  return {
     page: 1,
     perPage: 10,
     search: '',
@@ -27,8 +23,22 @@ export function useProductTable<T>(
     productDepartmentId: '' as FilterId,
     productSubDepartmentId: '' as FilterId,
     productSubSubDepartmentId: '' as FilterId,
-  })
-  const viewMode = shallowRef<'current' | 'deleted'>('current')
+  }
+}
+
+export type ProductListSnapshot = {
+  table: ReturnType<typeof defaultTable>
+  viewMode: 'current' | 'deleted'
+}
+
+export function useProductTable<T>(
+  api: Pick<AxiosInstance, 'get'>,
+  owner: 'company' | 'vendor',
+  reportError: (message: string) => void,
+  initial?: ProductListSnapshot,
+) {
+  const table = reactive(defaultTable())
+  const viewMode = shallowRef<ProductListSnapshot['viewMode']>(initial?.viewMode ?? 'current')
   const products = shallowRef<T[]>([])
   const pagination = shallowRef({ total: 0, from: 0, to: 0, last_page: 1 })
   const loading = shallowRef(false)
@@ -72,6 +82,12 @@ export function useProductTable<T>(
     }
   }, { flush: 'sync' })
 
+  // Parent filters synchronously clear their children. Restore in dependency order
+  // before installing the page reset and network watchers.
+  if (initial) {
+    Object.assign(table, initial.table)
+  }
+
   const filters = computed(() => ({
     owner,
     per_page: table.perPage,
@@ -107,12 +123,19 @@ export function useProductTable<T>(
         signal: request.signal,
       })
       if (request.signal.aborted) return
+      const last = Math.max(1, data.last_page)
+      if (table.page > last) {
+        // Removing the last row on a page can move the end of the catalogue.
+        // Let the page watcher request the new last page.
+        table.page = last
+        return
+      }
       products.value = data.data
       pagination.value = {
         total: data.total,
         from: data.from ?? 0,
         to: data.to ?? 0,
-        last_page: data.last_page,
+        last_page: last,
       }
     } catch {
       if (!request.signal.aborted) loadFailed.value = true
@@ -144,7 +167,7 @@ export function useProductTable<T>(
   })
 
   return {
-    table, viewMode, products, pagination, loading, loadFailed, fetchProducts,
+    owner, table, viewMode, products, pagination, loading, loadFailed, fetchProducts,
     subDepartmentOptions, subSubDepartmentOptions,
   }
 }

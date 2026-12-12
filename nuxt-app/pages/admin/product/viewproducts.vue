@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { definePageMeta, useNuxtApp, useRoute } from '#imports';
 
-import { useProductTable } from '~/composables/useProductTable'
+import ProductActivationList from '~/components/ProductActivationList.vue'
+import { useActivationProducts } from '~/composables/useActivationProducts'
+import { isActive, productIdentity, type ActivationProduct as Products } from '~/utils/activationProducts'
 import { useFlashStore } from '~/stores/flashs'
 definePageMeta({
   layout: 'admin',
@@ -30,41 +32,6 @@ type SpecRow = {
 
 
 
-interface Products {
-  id: number;
-  Product_Name: string;
-  Product_Description?: string | null;
-  Product_Code?: string;
-  Product_Sku?: string | null;
-  created_at: string;
-  Product_Price: number;
-  Is_Active?: boolean | number | string | null;
-  deleted_at?: string | null;
-  Product_Department_Id?: number | null;
-  Product_Sub_Department_Id?: number | null;
-  Product_Sub_Sub_Department_Id?: number | null;
-  department?: {
-    Product_Department_Name?: string | null;
-    Product_Department_Name_Ar?: string | null;
-  } | null;
-  sub_department?: {
-    Sub_Department_Name?: string | null;
-    Sub_Department_Name_Ar?: string | null;
-  } | null;
-  subDepartment?: {
-    Sub_Department_Name?: string | null;
-    Sub_Department_Name_Ar?: string | null;
-  } | null;
-  sub_sub_department?: {
-    Product_Sub_Sub_Department_Name?: string | null;
-    Product_Sub_Sub_Department_Name_Ar?: string | null;
-  } | null;
-  subSubDepartment?: {
-    Product_Sub_Sub_Department_Name?: string | null;
-    Product_Sub_Sub_Department_Name_Ar?: string | null;
-  } | null;
-}
-
 interface ProductSpec {
   id?: number;
   product_specification_description_id: number;
@@ -75,40 +42,8 @@ interface ProductSpec {
 
 
 
-const departmentOptions = ref<any[]>([])
-const {
-  table, viewMode, products, pagination, loading, loadFailed, fetchProducts,
-  subDepartmentOptions, subSubDepartmentOptions,
-} = useProductTable<Products>($axios, 'company', message => flash.error(message))
-
-const fetchDepartmentOptions = async () => {
-  const { data } = await $axios.get('/api/productdepartment/all')
-  departmentOptions.value = Array.isArray(data) ? data : []
-}
-
-const categoryName = (product: Products, level: 'department' | 'subDepartment' | 'subSubDepartment') => {
-  if (level === 'department') {
-    return product.department?.Product_Department_Name || 'Unassigned'
-  }
-
-  if (level === 'subDepartment') {
-    return product.subDepartment?.Sub_Department_Name
-      || product.sub_department?.Sub_Department_Name
-      || 'Unassigned'
-  }
-
-  return product.subSubDepartment?.Product_Sub_Sub_Department_Name
-    || product.sub_sub_department?.Product_Sub_Sub_Department_Name
-    || 'Unassigned'
-}
-
-const clearCategoryFilters = () => {
-  table.productDepartmentId = ''
-  table.productSubDepartmentId = ''
-  table.productSubSubDepartmentId = ''
-  table.page = 1
-}
-
+const list = useActivationProducts($axios, 'company')
+const { fetchProducts } = list
 
 const saveResult = ref<null | {
   created: number
@@ -422,18 +357,13 @@ const saveSpecifications = async () => {
 }
 
 
-const isActive = (product: Products) =>
-  product.Is_Active === undefined || product.Is_Active === null
-    ? true
-    : Number(product.Is_Active) === 1
-
 const toggleActive = async (product: Products) => {
   const activating = !isActive(product)
   const ok = await flash.confirm({
     title: activating ? 'Activate Product?' : 'Deactivate Product?',
     message: activating
-      ? `"${product.Product_Name}" will become visible and purchasable on the storefront again.`
-      : `"${product.Product_Name}" will be hidden from the storefront and cannot be purchased until reactivated.`,
+      ? `"${productIdentity(product)}" will become visible and purchasable on the storefront again.`
+      : `"${productIdentity(product)}" will be hidden from the storefront and cannot be purchased until reactivated.`,
     confirmText: activating ? 'Yes, activate' : 'Yes, deactivate',
     cancelText: 'Cancel',
   })
@@ -448,10 +378,11 @@ const toggleActive = async (product: Products) => {
   }
 }
 
-const deleteProduct = async (id: number) => {
+const deleteProduct = async (product: Products) => {
+  const id = product.id
      const ok = await flash.confirm({
     title: 'Delete Product?',
-    message: `This moves the product to Deleted; it can be restored later from the Deleted view.`,
+    message: `Move "${productIdentity(product)}" to Deleted? You can restore it later.`,
     confirmText: 'Yes, delete',
     cancelText: 'No, cancel',
   })
@@ -471,7 +402,7 @@ const deleteProduct = async (id: number) => {
 const restoreProduct = async (product: Products) => {
   const ok = await flash.confirm({
     title: 'Restore Product?',
-    message: `"${product.Product_Name}" will be restored and returned to the product list.`,
+    message: `"${productIdentity(product)}" will be restored and returned to the product list.`,
     confirmText: 'Yes, restore',
     cancelText: 'Cancel',
   })
@@ -490,320 +421,16 @@ const restoreProduct = async (product: Products) => {
 onMounted(async () => {
   const productId = Number(route.query.spec_product_id)
   const valueId = Number(route.query.spec_value_id)
-  await Promise.all([
-    fetchDepartmentOptions(),
-    fetchProducts(),
-    Number.isSafeInteger(productId) && productId > 0 && Number.isSafeInteger(valueId) && valueId > 0
-      ? openSpecModal(productId, valueId) : undefined,
-  ]);
-});
-
+  if (Number.isSafeInteger(productId) && productId > 0 && Number.isSafeInteger(valueId) && valueId > 0) {
+    await openSpecModal(productId, valueId)
+  }
+})
 </script>
+
 <template>
-
-  <div class="dashboard-main-body">
-
-
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
-      <h6 class="fw-semibold mb-0" style="color: #ef4444">Company Product Activation</h6>
-      <ul class="d-flex align-items-center gap-2">
-        <li class="fw-medium">
-          <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
-            <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
-            Dashboard
-          </a>
-        </li>
-        <li>-</li>
-        <li class="fw-medium">Company Products</li>
-      </ul>
-    </div>
-
-
-
-
-    <div class="card h-100 p-0 radius-12 overflow-hidden border-0 shadow-sm">
-      <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-3 bg-light">
-        <div class="d-flex flex-wrap align-items-center gap-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="text-muted">Show</span>
-            <select v-model="table.perPage" class="form-select form-select-sm w-auto">
-               <option :value="10">10</option>
-                <option :value="15">15</option>
-                <option :value="20">20</option>
-            </select>
-
-
-          </div>
-
-          <div class="d-flex align-items-center gap-2">
-            <span class="text-muted">View</span>
-            <select v-model="viewMode" class="form-select form-select-sm w-auto">
-              <option value="current">Current</option>
-              <option value="deleted">Deleted</option>
-            </select>
-          </div>
-
-          <div class="icon-field d-flex align-items-center position-relative">
-            <input type="text" name="#0" class="form-control form-control-sm ps-5" v-model="table.search"  placeholder="Search products...">
-            <span class="icon position-absolute start-0 ps-2 d-flex align-items-center h-100 text-muted">
-              <iconify-icon icon="ion:search-outline" class="fs-5"></iconify-icon>
-            </span>
-          </div>
-        </div>
-
-        <div class="activation-filter-grid w-100">
-          <div>
-            <label class="form-label small text-muted mb-1">Category</label>
-            <select v-model="table.productDepartmentId" class="form-select form-select-sm">
-              <option value="">All categories</option>
-              <option
-                v-for="department in departmentOptions"
-                :key="department.id"
-                :value="department.id"
-              >
-                {{ department.Product_Department_Name }}
-              </option>
-            </select>
-          </div>
-
-          <div>
-            <label class="form-label small text-muted mb-1">Subcategory</label>
-            <select
-              v-model="table.productSubDepartmentId"
-              class="form-select form-select-sm"
-              :disabled="!table.productDepartmentId"
-            >
-              <option value="">All subcategories</option>
-              <option
-                v-for="subDepartment in subDepartmentOptions"
-                :key="subDepartment.id"
-                :value="subDepartment.id"
-              >
-                {{ subDepartment.Sub_Department_Name }}
-              </option>
-            </select>
-          </div>
-
-          <div>
-            <label class="form-label small text-muted mb-1">Sub-subcategory</label>
-            <select
-              v-model="table.productSubSubDepartmentId"
-              class="form-select form-select-sm"
-              :disabled="!table.productSubDepartmentId"
-            >
-              <option value="">All sub-subcategories</option>
-              <option
-                v-for="subSubDepartment in subSubDepartmentOptions"
-                :key="subSubDepartment.id"
-                :value="subSubDepartment.id"
-              >
-                {{ subSubDepartment.Product_Sub_Sub_Department_Name }}
-              </option>
-            </select>
-          </div>
-
-          <div class="d-flex align-items-end">
-            <button type="button" class="btn btn-sm btn-outline-secondary w-100" @click="clearCategoryFilters">
-              Clear filters
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-body p-0">
-        <div class="table-responsive">
-        <table class="table mb-0 align-middle text-sm text-gray-700 dark:text-gray-300 table-bordered">
-          <thead class="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white">
-            <tr>
-              <th scope="col" class="p-3">
-                <div class="form-check style-check d-flex align-items-center gap-2">
-                  <label class="form-check-label fw-semibold small" for="serial">S.L</label>
-                </div>
-              </th>
-              <th scope="col" class="p-3">
-                <div class="d-flex align-items-center gap-1 fw-semibold">Name</div>
-              </th>
-              <th scope="col" class="p-3 fw-semibold">Description</th>
-              <th scope="col" class="p-3">
-                <div class="d-flex align-items-center gap-1 fw-semibold">Category</div>
-              </th>
-              <th scope="col" class="p-3">
-                <div class="d-flex align-items-center gap-1 fw-semibold">Subcategory</div>
-              </th>
-              <th scope="col" class="p-3">
-                <div class="d-flex align-items-center gap-1 fw-semibold">Sub-subcategory</div>
-              </th>
-              <th scope="col" class="p-3">
-                <div class="d-flex align-items-center gap-1 fw-semibold">Created Date</div>
-              </th>
-              <th scope="col" class="p-3">
-                <div class="d-flex align-items-center gap-1 fw-semibold">Amount</div>
-              </th>
-              <th scope="col" class="p-3 text-center fw-semibold">Active</th>
-              <th scope="col" class="p-3 text-center fw-semibold">Edit Specifications</th>
-              <th scope="col" class="p-3 text-center fw-semibold">Edit Barcodes</th>
-              <th scope="col" class="p-3 text-center fw-semibold">Edit Image</th>
-              <th scope="col" class="p-3 text-center fw-semibold">Action</th>
-            </tr>
-          </thead>
-
-          <tbody v-if="loading || loadFailed || !products.length">
-            <tr v-if="loading">
-              <td colspan="13" class="p-4 text-center text-muted">Loading products...</td>
-            </tr>
-            <tr v-else-if="loadFailed">
-              <td colspan="13" class="p-4 text-center">
-                Could not load products.
-                <button type="button" class="btn btn-link" @click="fetchProducts">Try again</button>
-              </td>
-            </tr>
-            <tr v-else>
-              <td colspan="13" class="p-4 text-center text-muted">No products match the selected filters.</td>
-            </tr>
-          </tbody>
-          <tbody v-else>
-            <tr v-for="(product, index) in products" :key="product.id" class="hover:bg-gray-50 dark:hover:bg-gray-700">
-              <td class="p-3">
-                <div class="d-flex align-items-center">
-                  <span class="text-muted small">{{ index + 1 }}</span>
-                </div>
-              </td>
-
-              <td class="p-3">
-                <div class="d-flex flex-column">
-                  <span class="fw-semibold">{{ product.Product_Name }}</span>
-                  <span v-if="product.Product_Code || product.Product_Sku" class="text-muted small">
-                    {{ product.Product_Code || product.Product_Sku }}
-                  </span>
-                </div>
-              </td>
-              <td class="p-3 product-description">{{ product.Product_Description?.trim() || '—' }}</td>
-
-              <td class="p-3">
-                <span class="category-pill">{{ categoryName(product, 'department') }}</span>
-              </td>
-
-              <td class="p-3">
-                <span class="category-pill">{{ categoryName(product, 'subDepartment') }}</span>
-              </td>
-
-              <td class="p-3">
-                <span class="category-pill">{{ categoryName(product, 'subSubDepartment') }}</span>
-              </td>
-
-              <td class="p-3">
-                <span class="text-muted small">{{ product.created_at }}</span>
-              </td>
-
-              <td class="p-3">
-                <span class="fw-semibold">OMR {{ Number(product.Product_Price || 0).toFixed(3) }}</span>
-              </td>
-
-              <!-- Active badge -->
-              <td class="p-3 text-center">
-                <span v-if="viewMode === 'deleted'" class="state-pill state-pill-deleted">Deleted</span>
-                <span v-else-if="isActive(product)" class="state-pill state-pill-active">Active</span>
-                <span v-else class="state-pill state-pill-inactive">Inactive</span>
-              </td>
-
-              <!-- Edit Specifications -->
-              <td class="p-3 text-center">
-                <span v-if="viewMode === 'deleted'" class="text-muted">—</span>
-                <button v-else type="button" @click.prevent="openSpecModal(product.id)"
-                  class="btn-icon-lg bg-yellow-100 text-yellow-700">
-                  <iconify-icon icon="mdi:format-list-bulleted-type" class="fs-5"></iconify-icon>
-                </button>
-              </td>
-
-              <!-- Edit Barcodes -->
-              <td class="p-3 text-center">
-                <span v-if="viewMode === 'deleted'" class="text-muted">—</span>
-                <button v-else type="button" @click.prevent="openBarcodeModal(product.id)"
-                  class="btn-icon-lg bg-blue-100 text-blue-700">
-                  <iconify-icon icon="mdi:barcode-scan" class="fs-5"></iconify-icon>
-                </button>
-              </td>
-
-              <!-- Edit Image -->
-              <td class="p-3 text-center">
-                <span v-if="viewMode === 'deleted'" class="text-muted">—</span>
-                <button v-else type="button"
-                  class="btn btn-sm btn-outline-primary px-3 py-2 rounded-pill d-inline-flex align-items-center gap-1"
-                  @click="openImagesModal(product.id)">
-                  <iconify-icon icon="mdi:image-multiple-outline" class="fs-5"></iconify-icon>
-                  <span>View Images</span>
-                </button>
-              </td>
-
-              <!-- Actions -->
-              <td class="p-3 text-center">
-                <div v-if="viewMode === 'deleted'" class="d-flex justify-content-center gap-2 table-action-group">
-                  <button type="button" class="btn btn-sm btn-outline-success text-nowrap"
-                    @click.prevent="restoreProduct(product)">
-                    Restore
-                  </button>
-                </div>
-                <div v-else class="d-flex justify-content-center gap-2 table-action-group">
-                  <button type="button"
-                    :class="['btn btn-sm text-nowrap', isActive(product) ? 'btn-outline-warning' : 'btn-outline-success']"
-                    @click.prevent="toggleActive(product)">
-                    {{ isActive(product) ? 'Deactivate' : 'Activate' }}
-                  </button>
-
-                  <NuxtLink :to="`/admin/product/${product.id}`" class="btn-icon-lg bg-green-100 text-green-700">
-                    <iconify-icon icon="lucide:edit" class="fs-5"></iconify-icon>
-                  </NuxtLink>
-
-                  <button type="button" @click.prevent="deleteProduct(product.id)"
-                    class="btn-icon-lg bg-red-100 text-red-700">
-                    <iconify-icon icon="mingcute:delete-2-line" class="fs-5"></iconify-icon>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        </div>
-
-        <div v-if="!loading && !loadFailed" class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-3 px-3">
-          <span class="text-muted small">
-            
-              Showing {{ pagination.from || 0 }} to {{ pagination.to || 0 }} of {{ pagination.total || 0
-                            }} entries
-          
-          </span>
-          <ul class="pagination d-flex flex-wrap align-items-center gap-2 justify-content-center mb-0">
-            <li class="page-item" :class="{ disabled: table.page === 1 }">
-              <a class="page-link pagination-btn" href="javascript:void(0)" @click="table.page > 1 && (table.page -= 1)">
-                <iconify-icon icon="ep:d-arrow-left" class="fs-5"></iconify-icon>
-              </a>
-            </li>
-            <li v-for="p in pagination.last_page" :key="p" class="page-item">
-              <a  :class="['page-link pagination-btn',
-
-                            p=== table.page ? 'active' : ''
-              ] 
-                           " @click="table.page = p" href="javascript:void(0)">
-                
-                {{ p }}
-              
-              </a>
-            </li>
-          
-            <li class="page-item" :class="{ disabled: table.page === pagination.last_page }">
-              <a class="page-link pagination-btn" href="javascript:void(0)" @click="table.page < pagination.last_page && (table.page += 1)">
-                <iconify-icon icon="ep:d-arrow-right" class="fs-5"></iconify-icon>
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-
-
-  </div>
-
+  <ProductActivationList :list="list" @toggle="toggleActive" @remove="deleteProduct"
+    @restore="restoreProduct" @specifications="openSpecModal" @barcodes="openBarcodeModal"
+    @images="openImagesModal" />
 
   <teleport to="body">
     <div v-if="showSpecModal">
@@ -1030,119 +657,3 @@ onMounted(async () => {
 
 
 </template>
-
-<style scoped>
-.product-description {
-  min-width: 14rem;
-  max-width: 24rem;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.btn-icon-lg {
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
-}
-
-.btn-icon-lg:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
-  filter: brightness(1.03);
-}
-
-.icon-field input.form-control {
-  min-width: 220px;
-  border-radius: 999px;
-}
-
-.activation-filter-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(180px, 1fr));
-  gap: 0.75rem;
-}
-
-.category-pill {
-  display: inline-flex;
-  max-width: 220px;
-  padding: 0.3rem 0.55rem;
-  border-radius: 999px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #334155;
-  font-size: 0.78rem;
-  line-height: 1.1rem;
-  white-space: normal;
-}
-
-.table-action-group {
-  gap: 0.5rem;
-}
-
-.state-pill {
-  display: inline-flex;
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.1rem;
-  white-space: nowrap;
-}
-
-.state-pill-active {
-  background: #ecfdf5;
-  border: 1px solid #bbf7d0;
-  color: #047857;
-}
-
-.state-pill-inactive {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #64748b;
-}
-
-.state-pill-deleted {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-}
-
-.pagination-btn {
-  min-width: 36px;
-  height: 36px;
-  border-radius: 999px !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background-color: #f3f4f6;
-  color: #4b5563;
-  font-weight: 500;
-  transition: all 0.2s ease-in-out;
-}
-
-.pagination-btn.active,
-.pagination-btn:hover {
-  background-color: #2563eb;
-  color: #ffffff;
-}
-
-@media (max-width: 991px) {
-  .activation-filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 575px) {
-  .activation-filter-grid {
-    grid-template-columns: 1fr;
-  }
-}
-</style>
