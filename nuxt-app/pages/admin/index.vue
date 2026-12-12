@@ -32,6 +32,18 @@ const summary = ref<any>({
   vendor_summary: { top_vendors: [] },
 })
 
+type TopCustomer = {
+  customer_id: number | null
+  customer_code: string | null
+  customer_name: string
+  total_orders: number
+  total_spent: number
+}
+
+const topCustomers = computed<TopCustomer[]>(() =>
+  Array.isArray(summary.value?.top_customers) ? summary.value.top_customers : [],
+)
+
 const intent = ref<any>({
   cart_products: [],
   favorite_products: [],
@@ -476,8 +488,8 @@ const intentRows = computed(() => [
           </div>
 
           <div class="rank-list">
-            <div v-if="(summary.top_customers || []).length === 0" class="empty-state">No customer orders in this range.</div>
-            <div v-for="(customer, index) in summary.top_customers || []" :key="customer.customer_id || index" class="rank-row">
+            <div v-if="topCustomers.length === 0" class="empty-state">No customer orders in this range.</div>
+            <div v-for="(customer, index) in topCustomers" :key="customer.customer_id || index" class="rank-row">
               <span class="rank">{{ index + 1 }}</span>
               <div>
                 <strong>{{ customer.customer_name }}</strong>

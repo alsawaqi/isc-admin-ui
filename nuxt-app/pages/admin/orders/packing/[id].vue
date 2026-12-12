@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getOrderLines, type OrderLine } from '~/utils/orderLines'
 import { useParam, useNuxtApp, navigateTo, definePageMeta } from '#imports';
 definePageMeta({
   layout: 'admin',
@@ -32,26 +33,6 @@ const submitting = ref(false)
 const signNote = ref('')
 const sigRef = ref<InstanceType<typeof SignaturePad> | null>(null)
 
-
-
-type OrderLine = {
-  id: number
-  Quantity: number
-	  product: {
-	    Product_Name: string
-	    Length_Cm?: number | null
-	    Width_Cm?: number | null
-	    Height_Cm?: number | null
-	    Length_cm?: number | null
-	    Width_cm?: number | null
-	    Height_cm?: number | null
-    Volume_Cbm?: number | null
-    Weight_Kg?: number | null
-
-  }
-}
-
-
 type BoxSize = {
   id: number
   Shippers_Box_Code: string
@@ -71,7 +52,7 @@ const props = defineProps<{
 
 
 
-const items = computed<OrderLine[]>(() => (orders.value?.orderlist ?? []))
+const items = computed(() => getOrderLines(orders.value))
 
 
 /** when a file input changes */
@@ -124,7 +105,7 @@ async function startDispatch() {
     await uploadAllPackingPhotos()
     showSignature.value = true
   } catch (e) {
-    console.error('Photo upload failed:', e)
+    console.error('Photo upload failed')
     alert('Uploading photos failed. Please try again.')
   }
 }
@@ -140,7 +121,7 @@ const loadBoxesForShipper = async () => {
     const { data } = await $axios.get(`/api/v1/shipping/shippers/${sid}/boxes`)
     boxes.value = data
   } catch (error) {
-    console.error('Failed to load shipper boxes:', error)
+    console.error('Failed to load shipper boxes')
     boxes.value = []
   }
 }
@@ -178,7 +159,7 @@ const normBoxes = computed(() =>
 /** checks if ONE unit of the product can fit inside by dimensions (if provided). 
  * If product dims are missing, we fall back to volume+weight only.
  */
-function fitsOneByDims(prod: OrderLine['product'], box: any) {
+function fitsOneByDims(prod: NonNullable<OrderLine['product']>, box: any) {
   const pL = Number(prod.Length_Cm ?? prod.Length_cm ?? 0)
   const pW = Number(prod.Width_Cm ?? prod.Width_cm ?? 0)
   const pH = Number(prod.Height_Cm ?? prod.Height_cm ?? 0)
@@ -188,17 +169,20 @@ function fitsOneByDims(prod: OrderLine['product'], box: any) {
 }
 
 function bestForItem(item: OrderLine) {
-  const volPerUnit = Number(item.product.Volume_Cbm ?? volFromDimsCbm(
-    item.product.Length_Cm ?? item.product.Length_cm,
-    item.product.Width_Cm ?? item.product.Width_cm,
-    item.product.Height_Cm ?? item.product.Height_cm
+  const product = item.product
+  if (!product) return null
+
+  const volPerUnit = Number(product.Volume_Cbm ?? volFromDimsCbm(
+    product.Length_Cm ?? product.Length_cm,
+    product.Width_Cm ?? product.Width_cm,
+    product.Height_Cm ?? product.Height_cm
   ) ?? 0)
-  const kgPerUnit = Number(item.product.Weight_Kg || 0)
+  const kgPerUnit = Number(product.Weight_Kg || 0)
 
   // Filter boxes that can fit ONE unit by dims+capacity
   const candidates = normBoxes.value
     .filter(b =>
-      fitsOneByDims(item.product, b) &&
+      fitsOneByDims(product, b) &&
       (kgPerUnit <= b._maxKg || b._maxKg === 0 || kgPerUnit === 0) && // allow 0 meaning “not set”
       (volPerUnit <= b._volCbm || b._volCbm === 0 || volPerUnit === 0)
     )
@@ -239,9 +223,8 @@ const getorders = async () => {
 
     const response = await $axios.get(`/api/orders-placed/${Orders_Id}`);
     orders.value = response.data;
-    console.log('Orders fetched successfully:', orders.value);
   } catch (error) {
-    console.error('Failed to fetch order details:', error);
+    console.error('Failed to fetch order details');
     return null;
   }
 };
@@ -293,7 +276,7 @@ const getorders = async () => {
       ? '/admin/orders/orderspickup'
       : '/admin/orders/ordersdispatch')
   } catch (e: any) {
-    console.error('Dispatch failed:', e?.response?.data ?? e)
+    console.error('Dispatch failed')
     alert(e?.response?.data?.message ?? 'Failed to dispatch order.')
   } finally {
     submitting.value = false
@@ -389,7 +372,7 @@ onMounted(async () => {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(row, index) in orders.orderlist" :key="row.id">
+                    <tr v-for="(row, index) in items" :key="row.id">
                       <td class="text-muted">{{ index + 1 }}</td>
                       <td>{{ row.product?.Product_Name || '-' }}</td>
                       <td>

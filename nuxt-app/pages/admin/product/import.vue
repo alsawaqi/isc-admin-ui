@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, shallowRef } from 'vue'
-import { definePageMeta, useHead } from '#imports'
+import { definePageMeta, useHead, useRuntimeConfig } from '#imports'
 import ProductImportMappings from '~/components/admin/product/ProductImportMappings.vue'
 import ProductImportPreview from '~/components/admin/product/ProductImportPreview.vue'
 import { useProductImport } from '~/composables/useProductImport'

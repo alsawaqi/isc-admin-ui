@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, watch, defineExpose } from 'vue'
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import SignaturePad from 'signature_pad'
 
 type ImageType = 'image/png' | 'image/jpeg' | 'image/svg+xml'

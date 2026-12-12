@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getOrderLines } from '~/utils/orderLines'
 import { definePageMeta, useRoute, useNuxtApp, navigateTo } from '#imports';
 import { ref, onMounted, computed } from 'vue'
 
@@ -47,6 +48,7 @@ const Orders_Id = computed(() => String(route.params.id || ''))
 
 // start as an object so template bindings are safe pre-fetch
 const orders = ref<any>({ orderlist: [], transaction: null })
+const items = computed(() => getOrderLines(orders.value))
 
 const deliveryTypeLabel = computed(() => {
   if (orders.value?.Delivery_Type === 'pickup') return 'Local Pickup'
@@ -74,9 +76,8 @@ const getorders = async (): Promise<void> => {
   try {
     const { data } = await $axios.get(`/api/orders-placed/${Orders_Id.value}`)
     orders.value = data
-    console.log('Orders fetched successfully:', orders.value)
   } catch (error) {
-    console.error('Failed to fetch order details:', error)
+    console.error('Failed to fetch order details')
   }
 }
 
@@ -128,7 +129,7 @@ const submitCancellation = async () => {
     
    navigateTo('/admin/orders/ordersplaced')  
   } catch (e: any) {
-    console.error('Cancellation failed:', e?.response?.data ?? e)
+    console.error('Cancellation failed')
     alert(e?.response?.data?.message ?? 'Failed to cancel the order.')
   } finally {
     cancelling.value = false
@@ -174,7 +175,7 @@ const submitPacking = async () => {
     closeSignatureModal()
     navigateTo('/admin/orders/ordersplaced')
   } catch (e: any) {
-    console.error('Pack failed:', e?.response?.data ?? e)
+    console.error('Pack failed')
     alert(e?.response?.data?.message ?? 'Failed to confirm packing.')
   } finally {
     submitting.value = false
@@ -212,7 +213,7 @@ const  puthold = async () => {
 
 
     }catch(error){
-      console.error('Failed to put order on hold:', error);
+      console.error('Failed to put order on hold');
     }
  
 }
@@ -396,7 +397,7 @@ onMounted(async()=> await getorders())
 
                          
 
-                        <tr v-for="(line, i) in orders.orderlist" :key="line.id">
+                        <tr v-for="(line, i) in items" :key="line.id">
                           <td class="text-muted">
                              {{ i + 1 }}
                           </td>

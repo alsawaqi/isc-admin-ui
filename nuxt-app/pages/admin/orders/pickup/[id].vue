@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getOrderLines, type OrderLine } from '~/utils/orderLines'
 import { definePageMeta, navigateTo, useNuxtApp, useRoute } from '#imports'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import OrderLineOwnerBadge from '~/components/admin/orders/OrderLineOwnerBadge.vue'
@@ -15,6 +16,7 @@ const route = useRoute()
 const Orders_Id = computed(() => String(route.params.id || ''))
 
 const orders = ref<any>({ orderlist: [] })
+const items = computed(() => getOrderLines(orders.value))
 const submitting = ref(false)
 
 // vendor info modal (shared, one per page)
@@ -56,7 +58,7 @@ function fmt(value?: string | null) {
   return value ? new Date(value).toLocaleString() : '-'
 }
 
-function lineSku(line: any) {
+function lineSku(line: OrderLine) {
   return line.product?.Product_Code || line.product?.Product_Master_Code || line.product?.SKU || '-'
 }
 
@@ -68,7 +70,7 @@ const getorders = async () => {
     const { data } = await $axios.get(`/api/orders-placed/${Orders_Id.value}`)
     orders.value = data
   } catch (error) {
-    console.error('Failed to fetch pickup order details:', error)
+    console.error('Failed to fetch pickup order details')
   }
 }
 
@@ -121,7 +123,7 @@ const completePickup = async () => {
 
     navigateTo('/admin/orders/orderspickup')
   } catch (error: any) {
-    console.error('Failed to complete pickup order:', error?.response?.data ?? error)
+    console.error('Failed to complete pickup order')
     if (error?.response?.status === 422 && error?.response?.data?.errors) {
       fieldErrors.value = error.response.data.errors
     }
@@ -261,7 +263,7 @@ onBeforeUnmount(() => {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr v-for="(order, index) in orders.orderlist" :key="order.id">
+                      <tr v-for="(order, index) in items" :key="order.id">
                         <td class="text-muted">{{ index + 1 }}</td>
                         <td class="fw-semibold">{{ order.product?.Product_Name || '-' }}</td>
                         <td>
@@ -433,7 +435,7 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(line, index) in orders.orderlist" :key="line.id">
+            <tr v-for="(line, index) in items" :key="line.id">
               <td>{{ index + 1 }}</td>
               <td>{{ line.product?.Product_Name || '-' }}</td>
               <td class="text-center">{{ line.Quantity }}</td>
@@ -500,7 +502,7 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(line, index) in orders.orderlist" :key="line.id">
+            <tr v-for="(line, index) in items" :key="line.id">
               <td>{{ index + 1 }}</td>
               <td>{{ line.product?.Product_Name || '-' }}</td>
               <td>{{ lineSku(line) }}</td>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getOrderLines } from '~/utils/orderLines'
 import { definePageMeta, useRoute, navigateTo, useNuxtApp } from '#imports'
 import { ref, onMounted, computed } from 'vue'
 import SignaturePad from '~/components/SignaturePad.vue'
@@ -18,6 +19,7 @@ const route = useRoute()
 const Orders_Id = computed(() => String(route.params.id || ''))
 
 const orders = ref<any>({ orderlist: [] })
+const items = computed(() => getOrderLines(orders.value))
 
 // vendor info modal (shared, one per page)
 const selectedVendor = ref<any>(null)
@@ -43,7 +45,7 @@ const getorders = async () => {
     const { data } = await $axios.get(`/api/orders-placed/${Orders_Id.value}`)
     orders.value = data
   } catch (error) {
-    console.error('Failed to fetch order details:', error)
+    console.error('Failed to fetch order details')
   }
 }
 
@@ -82,7 +84,7 @@ const submitShipment = async () => {
     closeSignatureModal()
     navigateTo('/admin/orders/ordersshipment')
   } catch (e) {
-    console.error('Shipment failed:', e)
+    console.error('Shipment failed')
     alert('Failed to confirm shipment.')
   } finally {
     submitting.value = false
@@ -228,7 +230,7 @@ onMounted(async () => {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(line, i) in orders.orderlist" :key="line.id">
+                    <tr v-for="(line, i) in items" :key="line.id">
                       <td class="text-muted">{{ i + 1 }}</td>
                       <td>{{ line.product?.Product_Name || '-' }}</td>
                       <td>

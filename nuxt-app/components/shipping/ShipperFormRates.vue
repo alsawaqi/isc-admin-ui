@@ -43,7 +43,7 @@ export interface RatesPerDestination {
   volumeBands: VolumeBand[]
   weightBands: WeightBand[]
   volumetricRule?: VolumetricRule | null
-    rate_mode?: RateMode
+  rate_mode?: RateMode
 }
 
 /** --- Props + v-model (keep first) --- */
@@ -51,7 +51,7 @@ const props = defineProps<{ destinations: DestLite[] }>()
 const rows = defineModel<RatesPerDestination[]>({ default: [] })
 
 /** --- Per-destination Rate Mode --- */
-const rateMode = ref<Array<'volume'|'weight'>>([])
+const rateMode = ref<RateMode[]>([])
 const syncRateMode = () => {
   const need = props.destinations.length
   const have = rateMode.value.length
@@ -61,15 +61,14 @@ const syncRateMode = () => {
     rateMode.value.splice(need)
   }
 
-
-  // ensure rows carry the same mode
- for (let i = 0; i < need; i++) {
-  rows.value[i] ||= { volumeBands: [], weightBands: [], volumetricRule: null }
-   if (rows.value[i].rate_mode) {
-    rateMode.value[i] = rows.value[i].rate_mode
-   } else {
-    rows.value[i].rate_mode = rateMode.value[i]
-   }
+  for (let i = 0; i < need; i++) {
+    rows.value[i] ||= { volumeBands: [], weightBands: [], volumetricRule: null }
+    const row = rows.value[i]
+    if (row.rate_mode) {
+      rateMode.value[i] = row.rate_mode
+    } else {
+      row.rate_mode = rateMode.value[i]
+    }
   }
 }
 watch(() => props.destinations.length, syncRateMode, { immediate: true })

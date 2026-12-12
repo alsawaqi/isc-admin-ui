@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getOrderLines } from '~/utils/orderLines'
 import { useParam, useNuxtApp, navigateTo, definePageMeta } from '#imports';
 
 
@@ -9,7 +10,7 @@ definePageMeta({
      
     });
 
-    import {ref , onMounted} from 'vue';
+    import { computed, ref, onMounted } from 'vue';
     import OrderLineOwnerBadge from '~/components/admin/orders/OrderLineOwnerBadge.vue';
     import VendorInfoModal from '~/components/admin/orders/VendorInfoModal.vue';
    const { $axios } = (useNuxtApp() as any);
@@ -17,6 +18,7 @@ definePageMeta({
     const Orders_Id = useParam('id');
 
     const orders = ref<any>([]);
+    const items = computed(() => getOrderLines(orders.value))
 
     // vendor info modal (shared, one per page)
     const selectedVendor = ref<any>(null);
@@ -27,9 +29,8 @@ definePageMeta({
       
         const response = await $axios.get(`/api/orders-placed/${Orders_Id}`);
         orders.value = response.data;
-        console.log('Orders fetched successfully:', orders.value);
       } catch (error) {
-        console.error('Failed to fetch order details:', error);
+        console.error('Failed to fetch order details');
         return null;
       }
     };
@@ -38,11 +39,10 @@ definePageMeta({
     const complete = async() => {
       try{
 
-       const response = await $axios.post(`/api/orders-placed/complete/${Orders_Id}`);
-         console.log('Order completed successfully:', response.data);
+       await $axios.post(`/api/orders-placed/complete/${Orders_Id}`);
          navigateTo('/admin/orders/ordersshipment')
       }catch(error){
-         console.error('Failed to complete order:', error);
+         console.error('Failed to complete order');
       }
             
        
@@ -156,7 +156,7 @@ definePageMeta({
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(order, index) in orders.orderlist" :key="order.id">
+                  <tr v-for="(order, index) in items" :key="order.id">
                     <td class="text-muted">{{ index + 1 }}</td>
                     <td class="fw-semibold">{{ order.product?.Product_Name }}</td>
                     <td>
