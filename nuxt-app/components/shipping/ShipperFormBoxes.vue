@@ -42,7 +42,7 @@ const volumeCbm = (b: StandardBox) => {
 <template>
   <div>
     <!-- Header actions -->
-	    <div class="d-flex align-items-center justify-content-between mb-3">
+	    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
 	      <div>
 	        <h6 class="mb-0">Standard Boxes</h6>
 	        <small class="text-muted">Enter shipper box dimensions in centimeters. Used for packing recommendations.</small>
@@ -55,7 +55,7 @@ const volumeCbm = (b: StandardBox) => {
     <!-- Box cards -->
     <div v-for="(b,i) in boxes" :key="i" class="border rounded-3 p-3 mb-3">
       <div class="row">
-        <div class="col-sm-2 mb-3">
+        <div class="col-sm-6 col-md-4 col-xl-2 mb-3">
           <label class="form-label small">Code</label>
           <input v-model="boxes[i].Box_Code" class="form-control" placeholder="e.g., S">
         </div>
@@ -65,20 +65,20 @@ const volumeCbm = (b: StandardBox) => {
           <input v-model="boxes[i].Box_Label" class="form-control" placeholder="Small Box">
         </div>
 
-        <div class="col-sm-2 mb-3">
+        <div class="col-sm-6 col-md-4 col-xl-2 mb-3">
 	          <label class="form-label small">Length (cm)</label>
 	          <input type="number" step="0.1" min="0" v-model.number="boxes[i].Length_cm" class="form-control">
 	        </div>
-	        <div class="col-sm-2 mb-3">
+	        <div class="col-sm-6 col-md-4 col-xl-2 mb-3">
 	          <label class="form-label small">Width (cm)</label>
 	          <input type="number" step="0.1" min="0" v-model.number="boxes[i].Width_cm" class="form-control">
 	        </div>
-	        <div class="col-sm-2 mb-3">
+	        <div class="col-sm-6 col-md-4 col-xl-2 mb-3">
 	          <label class="form-label small">Height (cm)</label>
 	          <input type="number" step="0.1" min="0" v-model.number="boxes[i].Height_cm" class="form-control">
 	        </div>
 
-        <div class="col-sm-3 mb-3">
+        <div class="col-sm-6 col-xl-3 mb-3">
           <label class="form-label small">Max Weight (kg)</label>
           <input type="number" step="0.01" min="0" v-model.number="boxes[i].Max_Weight_Kg" class="form-control">
         </div>

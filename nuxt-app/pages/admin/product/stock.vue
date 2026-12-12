@@ -629,12 +629,12 @@ onMounted(async () => {
 
 .stock-filter-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(180px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 .stock-search {
-  min-width: 280px;
+  min-width: min(280px, 100%);
 }
 
 .stock-table th {
@@ -701,6 +701,7 @@ onMounted(async () => {
 
 .current-stock-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -750,10 +751,6 @@ onMounted(async () => {
   .stock-summary-grid,
   .stock-filter-grid {
     grid-template-columns: 1fr;
-  }
-
-  .stock-search {
-    min-width: 100%;
   }
 
   .movement-row {

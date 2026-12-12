@@ -75,7 +75,7 @@ const removeHeavyRate = (i: number) => {
   <div>
     <!-- Vehicles -->
     <div class="mb-16">
-      <div class="d-flex align-items-center justify-content-between mb-12">
+      <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-12">
         <h6 class="fw-semibold mb-0">Vehicles</h6>
         <button type="button" class="btn btn-primary btn-sm" @click="addVehicle">Add Vehicle</button>
       </div>
@@ -102,7 +102,7 @@ const removeHeavyRate = (i: number) => {
               class="form-control radius-8"
             />
           </div>
-          <div class="col-sm-2 d-flex align-items-end">
+          <div class="col-sm-6 col-md-4 col-xl-2 d-flex align-items-end">
             <button type="button" class="btn btn-danger btn-sm ms-auto" @click="removeVehicle(i)">Remove</button>
           </div>
         </div>
@@ -113,7 +113,7 @@ const removeHeavyRate = (i: number) => {
 
     <!-- Heavy Rates -->
     <div>
-      <div class="d-flex align-items-center justify-content-between mb-12">
+      <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-12">
         <h6 class="fw-semibold mb-0">Heavy Rates (per Destination × Vehicle)</h6>
         <button type="button" class="btn btn-primary btn-sm" @click="addHeavyRate">Add Heavy Rate</button>
       </div>
@@ -159,12 +159,12 @@ const removeHeavyRate = (i: number) => {
             <input type="number" step="0.001" v-model.number="state.heavyRates[i].Shippers_Hourly_Rate" class="form-control radius-8"/>
           </div>
 
-          <div class="col-sm-2 mb-12">
+          <div class="col-sm-6 col-md-4 col-xl-2 mb-12">
             <label class="form-label text-sm">Min Hours</label>
             <input type="number" step="1" v-model.number="state.heavyRates[i].Shippers_Min_Hours" class="form-control radius-8"/>
           </div>
 
-          <div class="col-sm-2 d-flex align-items-end">
+          <div class="col-sm-6 col-md-4 col-xl-2 d-flex align-items-end">
             <button type="button" class="btn btn-danger btn-sm ms-auto" @click="removeHeavyRate(i)">Remove</button>
           </div>
         </div>

@@ -123,7 +123,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="ta tw:min-h-full tw:bg-gray-50 tw:p-4 tw:md:p-6">
+  <div class="ta tw:wrap-anywhere tw:min-h-full tw:bg-gray-50 tw:p-4 tw:md:p-6">
     <!-- Header -->
     <div class="tw:mb-6 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
       <div class="tw:flex tw:items-center tw:gap-4">
@@ -282,7 +282,7 @@ onMounted(load)
               </label>
             </div>
           </div>
-          <div class="tw:mt-5 tw:flex tw:items-center tw:justify-end tw:gap-3">
+          <div class="tw:mt-5 tw:flex tw:flex-wrap tw:items-center tw:justify-end tw:gap-3">
             <NuxtLink to="/admin/vendor/manage" class="tw:inline-flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-white tw:px-4 tw:py-2.5 tw:text-theme-sm tw:font-medium tw:text-gray-700 tw:shadow-theme-xs tw:ring-1 tw:ring-inset tw:ring-gray-300 tw:transition tw:hover:bg-gray-50">Cancel</NuxtLink>
             <button type="button" :disabled="saving" @click="saveManage"
               class="tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:rounded-lg tw:bg-brand-500 tw:px-4 tw:py-2.5 tw:text-theme-sm tw:font-medium tw:text-white tw:shadow-theme-xs tw:transition tw:hover:bg-brand-600 tw:focus-visible:outline-none tw:focus-visible:ring-3 tw:focus-visible:ring-brand-500/20 tw:disabled:cursor-not-allowed tw:disabled:opacity-50">

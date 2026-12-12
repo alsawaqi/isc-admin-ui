@@ -176,10 +176,10 @@ onMounted(async () => {
         <h6 class="fw-semibold mb-0" style="color: #4345e3">Product Features/Specifications</h6>
         <ul class="d-flex align-items-center gap-2">
             <li class="fw-medium">
-                <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+                <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
                     <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
                     Dashboard
-                </a>
+                </NuxtLink>
             </li>
             <li>-</li>
             <li class="fw-medium">Product Features/Specifications</li>
@@ -252,11 +252,11 @@ onMounted(async () => {
              <div class="row mb-24 gy-3 align-items-center" v-for="(h, index) in headers" :key="index">
                     <h5 class="col-sm-12 mb-3">Feature Description {{ index + 1 }}</h5>
 
-              <div class="col-sm-4">
+              <div class="col-12 col-md-7 col-xxl-3">
                 <input class="form-control" v-model="h.name" :placeholder="`Feature Description ${index + 1}`" />
               </div>
 
-                  <div class="col-sm-3">
+                  <div class="col-12 col-md-5 col-xxl-2">
                     <select class="form-select" v-model="h.input_type">
                       <option value="text">Text</option>
                       <option value="number">Number</option>
@@ -266,14 +266,14 @@ onMounted(async () => {
                     </select>
                   </div>
 
-                  <div class="col-sm-2">
+                  <div class="col-12 col-md-4 col-xxl-2">
                     <div class="form-check">
                       <input class="form-check-input" type="checkbox" v-model="h.is_required" :id="`req-${index}`">
                       <label class="form-check-label" :for="`req-${index}`">Required</label>
                     </div>
                   </div>
 
-                  <div class="col-sm-2">
+                  <div class="col-12 col-md-4 col-xxl-3">
                     <div class="form-check">
                       <input class="form-check-input" type="checkbox" v-model="h.show_in_filters" :id="`filters-${index}`">
                       <label class="form-check-label" :for="`filters-${index}`">Show in filters</label>
@@ -284,18 +284,18 @@ onMounted(async () => {
                     </div>
                   </div>
 
-                  <div class="col-sm-2">
+                  <div class="col-12 col-md-4 col-xxl-2">
                     <input class="form-control" type="number" v-model.number="h.sort_order" placeholder="Sort order" />
                   </div>
 
                   <!-- Values tag editor for select/multiselect -->
                 <!-- Allowed values (always visible) -->
                     <div class="col-sm-12">
-                      <label class="form-label d-flex align-items-center gap-2">
+                      <label class="form-label d-flex flex-wrap align-items-center gap-2">
                         Allowed values
                         <span
                           v-if="!['select','multiselect'].includes(h.input_type)"
-                          class="badge bg-light text-muted"
+                          class="badge bg-light text-muted text-wrap"
                           title="These values are only used when the type is Select or Multi-select"
                         >
                           used for Select / Multi-select
@@ -303,7 +303,7 @@ onMounted(async () => {
                       </label>
 
                       <div class="d-flex gap-2 flex-wrap mb-2">
-                        <span v-for="(val, vi) in h.values" :key="vi" class="badge bg-secondary">
+                        <span v-for="(val, vi) in h.values" :key="vi" class="badge bg-secondary text-wrap text-break">
                           {{ val }}
                           <button
                             type="button"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/components/admin/orders/order-layout.css'
 import { definePageMeta, useNuxtApp } from '#imports'
 import { onMounted, reactive, ref, watch } from 'vue'
 
@@ -98,7 +99,7 @@ onMounted(fetchOrders)
 </script>
 
 <template>
-  <div class="dashboard-main-body">
+  <div class="dashboard-main-body order-workspace">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
       <h6 class="fw-semibold mb-0" style="color: #ef4444">Pickup Orders</h6>
       <ul class="d-flex align-items-center gap-2">
@@ -115,10 +116,10 @@ onMounted(fetchOrders)
 
     <div class="card h-100 p-0 radius-12 overflow-hidden">
       <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-3 order-filters">
           <div class="d-flex align-items-center gap-2">
             <span>Show</span>
-            <select v-model.number="table.perPage" class="form-select form-select-sm w-auto">
+            <select aria-label="Orders per page" v-model.number="table.perPage" class="form-select form-select-sm w-auto">
               <option :value="10">10</option>
               <option :value="15">15</option>
               <option :value="20">20</option>
@@ -129,7 +130,7 @@ onMounted(fetchOrders)
               v-model="table.search"
               type="text"
               class="form-control form-control-sm w-auto"
-              placeholder="Search"
+              aria-label="Search orders" placeholder="Search"
             />
             <span class="icon">
               <iconify-icon icon="ion:search-outline"></iconify-icon>
@@ -140,7 +141,7 @@ onMounted(fetchOrders)
 
       <div class="card-body">
         <div class="table-responsive table-scroll rounded-3 border shadow-sm">
-          <table class="table table-hover table-striped align-middle mb-0 table-sticky">
+          <table class="table order-records table-hover table-striped align-middle mb-0 table-sticky">
             <thead class="table-header-gradient text-white">
               <tr class="text-uppercase small">
                 <th class="py-3 px-3">S.L</th>
@@ -158,8 +159,8 @@ onMounted(fetchOrders)
 
             <tbody>
               <tr v-for="(order, index) in orders" :key="order.id">
-                <td class="py-2 px-3 text-muted small">{{ index + 1 }}</td>
-                <td class="py-2 px-3">
+                <td data-label="No." class="py-2 px-3 text-muted small">{{ index + 1 }}</td>
+                <td data-label="Order Code" class="py-2 px-3">
                   <div class="text-truncate fw-semibold font-monospace" style="max-width: 200px;">
                     {{ order.Order_Code || '-' }}
                   </div>
@@ -167,31 +168,31 @@ onMounted(fetchOrders)
                     Vendor items
                   </span>
                 </td>
-                <td class="py-2 px-3">
+                <td data-label="Transaction Number" class="py-2 px-3">
                   <div class="text-truncate font-monospace" style="max-width: 200px;">
                     {{ order.Transaction_Number || '-' }}
                   </div>
                 </td>
-                <td class="py-2 px-3">{{ order.customer_contact?.Contact_Person_Name || '-' }}</td>
-                <td class="py-2 px-3 text-nowrap">{{ order.customer_contact?.Telephone || '-' }}</td>
-                <td class="py-2 px-3">
+                <td data-label="Customer" class="py-2 px-3">{{ order.customer_contact?.Contact_Person_Name || '-' }}</td>
+                <td data-label="Telephone" class="py-2 px-3 text-nowrap">{{ order.customer_contact?.Telephone || '-' }}</td>
+                <td data-label="Pickup Location" class="py-2 px-3">
                   {{ order.location?.Location_Name || order.location?.Location_Name_Ar || '-' }}
                   <div v-if="order.location?.Location_Code" class="small text-muted">
                     {{ order.location.Location_Code }}
                   </div>
                 </td>
-                <td class="py-2 px-3 text-end text-nowrap">
+                <td data-label="Total Price" class="py-2 px-3 text-end text-nowrap">
                   <span class="currency-chip total">
                     <span class="fw-bold me-1">OMR</span>{{ Number(order.Total_Price || 0).toFixed(3) }}
                   </span>
                 </td>
-                <td class="py-2 px-3">
+                <td data-label="Status" class="py-2 px-3">
                   <span class="badge rounded-pill bg-info text-dark">
                     {{ order.Status }}
                   </span>
                 </td>
-                <td class="py-2 px-3 text-nowrap">{{ formatDate(order.created_at) }}</td>
-                <td class="py-2 px-3">
+                <td data-label="Created At" class="py-2 px-3 text-nowrap">{{ formatDate(order.created_at) }}</td>
+                <td data-label="Action" class="py-2 px-3">
                   <div class="d-flex justify-content-center gap-2">
                     <NuxtLink :to="`/admin/orders/pickup/${order.id}`" class="btn btn-sm btn-success px-3">
                       View

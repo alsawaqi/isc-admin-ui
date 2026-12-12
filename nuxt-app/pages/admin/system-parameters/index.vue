@@ -28,10 +28,10 @@ const changeRoute = (newRoute: string) => {
                 <h6 class="fw-semibold mb-0">System Parameters</h6>
                 <ul class="d-flex align-items-center gap-2">
                     <li class="fw-medium">
-                        <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+                        <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
                             <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
                             Dashboard
-                        </a>
+                        </NuxtLink>
                     </li>
                     <li>-</li>
                     <li class="fw-medium">System Parameters</li>
@@ -41,7 +41,7 @@ const changeRoute = (newRoute: string) => {
             <div class="row gy-4">
                 <div class="col-xxl-3">
                     <div class="card h-100 p-0">
-                        <div class="card-body p-24">
+                        <div class="card-body p-24 parameter-menu">
                             <button type="button" :class="'btn  text-sm btn-sm px-12 py-12 w-100 radius-8 d-flex align-items-center gap-2 mb-16'
                                                         + (change === 'loyality' ? ' btn-primary' : ' btn-outline-secondary')"
                                                            @click="changeRoute('loyality')">
@@ -86,3 +86,18 @@ const changeRoute = (newRoute: string) => {
             </div>
         </div>
 </template>
+
+<style scoped>
+@media (max-width: 1399.98px) {
+  .parameter-menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .5rem;
+  }
+  .parameter-menu button {
+    margin: 0 !important;
+    white-space: normal;
+    text-align: start;
+  }
+}
+</style>

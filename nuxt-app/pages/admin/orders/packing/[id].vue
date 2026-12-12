@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/components/admin/orders/order-layout.css'
 import { getOrderLines, type OrderLine } from '~/utils/orderLines'
 import { useParam, useNuxtApp, navigateTo, definePageMeta } from '#imports';
 definePageMeta({
@@ -291,7 +292,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <div class="dashboard-main-body">
+  <div class="dashboard-main-body order-workspace">
 
 
 
@@ -356,7 +357,7 @@ onMounted(async () => {
               </div>
 
               <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table order-records table-sm align-middle mb-0">
                   <thead class="table-light">
                     <tr class="text-muted">
                       <th>SL.</th>
@@ -373,17 +374,17 @@ onMounted(async () => {
                   </thead>
                   <tbody>
                     <tr v-for="(row, index) in items" :key="row.id">
-                      <td class="text-muted">{{ index + 1 }}</td>
-                      <td>{{ row.product?.Product_Name || '-' }}</td>
-                      <td>
+                      <td data-label="No." class="text-muted">{{ index + 1 }}</td>
+                      <td data-label="Items">{{ row.product?.Product_Name || '-' }}</td>
+                      <td data-label="Owner">
                         <OrderLineOwnerBadge :line="row" @view="selectedVendor = $event" />
                       </td>
-                      <td class="text-center">{{ row.Quantity }}</td>
-                      <td class="text-end">OMR {{ Number(row.Price || 0).toFixed(3) }}</td>
-                      <td class="text-end">OMR {{ Number(row.Subtotal || 0).toFixed(3) }}</td>
-	                      <td>{{ row.product?.Volume_Cbm ?? '—' }} CBM</td>
-	                      <td>{{ row.product?.Weight_Kg ?? '—' }} KG</td>
-	                      <td>
+                      <td data-label="Qty" class="text-center">{{ row.Quantity }}</td>
+                      <td data-label="Unit Price" class="text-end">OMR {{ Number(row.Price || 0).toFixed(3) }}</td>
+                      <td data-label="Price" class="text-end">OMR {{ Number(row.Subtotal || 0).toFixed(3) }}</td>
+	                      <td data-label="Shipping Volume (CBM)">{{ row.product?.Volume_Cbm ?? '—' }} CBM</td>
+	                      <td data-label="Shipping Weight (KG)">{{ row.product?.Weight_Kg ?? '—' }} KG</td>
+	                      <td data-label="Recommended Box">
 	                        <template v-if="sOf(row)">
 	                          <div class="fw-semibold">
 	                            {{ sOf(row)?.chosen.Shippers_Box_Label || sOf(row)?.chosen.Shippers_Box_Code }}
@@ -394,7 +395,7 @@ onMounted(async () => {
 	                        </template>
 	                        <span v-else>—</span>
 	                      </td>
-	                      <td>
+	                      <td data-label="Upload Image">
                         <label class="btn btn-outline-secondary btn-sm mb-0">
                           <iconify-icon icon="ion:camera-outline" class="me-1"></iconify-icon>
                           Take Photo
@@ -430,7 +431,7 @@ onMounted(async () => {
   <!-- Signature overlay -->
   <div v-if="showSignature" class="position-fixed top-0 start-0 w-100 h-100"
     style="z-index: 1050; background: rgba(0,0,0,.5);">
-    <div class="position-absolute top-50 start-50 translate-middle bg-white rounded-3 shadow p-3"
+    <div class="position-absolute top-50 start-50 translate-middle bg-white rounded-3 shadow p-3 packing-signature"
       style="width: min(680px, 95vw);">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h6 class="mb-0">{{ isPickupOrder ? 'Confirm Ready for Collection' : 'Confirm Dispatch' }} - Signature</h6>

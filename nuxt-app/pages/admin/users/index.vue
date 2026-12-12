@@ -227,10 +227,10 @@ onMounted(async () => {
             <h6 class="fw-semibold mb-0" style="color: #22c55e">View Users</h6>
             <ul class="d-flex align-items-center gap-2">
                 <li class="fw-medium">
-                    <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+                    <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
                         <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
                         Dashboard
-                    </a>
+                    </NuxtLink>
                 </li>
                 <li>-</li>
                 <li class="fw-medium">View Users</li>
@@ -243,12 +243,13 @@ onMounted(async () => {
                 <div class="d-flex align-items-center flex-wrap gap-3">
                     <span class="text-md fw-medium text-secondary-light mb-0">Show</span>
                     <select v-model.number="table.perPage" class="form-select form-select-sm w-auto">
+                        <option :value="4">4</option>
                         <option :value="10">10</option>
                         <option :value="15">15</option>
                         <option :value="20">20</option>
                     </select>
-                    <div class="navbar-search">
-                        <input type="text" v-model="table.search" class="bg-base h-40-px w-auto" name="search"
+                    <div class="icon-field">
+                        <input type="text" v-model="table.search" class="form-control form-control-sm w-auto" name="search" aria-label="Search users"
                             placeholder="Search">
                         <iconify-icon icon="ion:search-outline" class="icon"></iconify-icon>
                     </div>
@@ -258,7 +259,7 @@ onMounted(async () => {
 
             <div class="card-body p-24">
                 <div class="table-responsive scroll-sm">
-                    <table class="table bordered-table sm-table mb-0">
+                    <table class="table account-records bordered-table sm-table mb-0">
                         <thead>
                             <tr>
                                 <th scope="col">
@@ -279,7 +280,7 @@ onMounted(async () => {
                         </thead>
                         <tbody>
                             <tr v-for="(user, index) in users" :key="user.id">
-                                <td>
+                                <td data-label="No.">
                                     <div class="d-flex align-items-center gap-10">
                                         <!-- <div class="form-check style-check d-flex align-items-center">
                                         <input class="form-check-input radius-4 border input-form-dark" type="checkbox" :id="'user-' + user.id">
@@ -287,22 +288,22 @@ onMounted(async () => {
                                         <span class="text-secondary-light">{{ index + 1 }}</span>
                                     </div>
                                 </td>
-                                <td>
+                                <td data-label="Username">
                                     <div class="d-flex align-items-center gap-10">
 
                                         <span class="text-secondary-light">{{ user.User_Name }} </span>
                                     </div>
                                 </td>
 
-                                <td>
+                                <td data-label="Email">
                                     <span class="text-secondary-light">{{ user.Email }}</span>
                                 </td>
-                                <td class="text-center">
+                                <td data-label="Roles" class="text-center">
 
                                     <p v-for="role in user?.roles" :key="role?.id" :value="role.name">{{ role.name }}
                                     </p>
                                 </td>
-                                <td class="text-center">
+                                <td data-label="Assign role" class="text-center">
                                     <div class="dropdown">
                                         <button
                                             class="btn btn-outline-primary-600 not-active px-18 py-11 dropdown-toggle toggle-icon"
@@ -321,7 +322,7 @@ onMounted(async () => {
                                     </div>
                                 </td>
 
-                                <td>
+                                <td data-label="Access">
                                     <button type="button" class="btn btn-sm"
                                         :class="user.No_Login === '1.0' ? 'btn-success' : 'btn-danger'"
                                         :disabled="blocking === user.id"
@@ -332,7 +333,7 @@ onMounted(async () => {
                                     </button>
                                 </td>
 
-                                <td>
+                                <td data-label="Password">
 
                                     <!-- 🔐 Change Password -->
                                     <button type="button" class="btn btn-sm btn-outline-warning"

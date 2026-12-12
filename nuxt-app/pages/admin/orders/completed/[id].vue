@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/components/admin/orders/order-layout.css'
 import { computed, onMounted, ref } from 'vue'
 import { definePageMeta, useNuxtApp, useRoute } from '#imports'
 import SignaturePad from '~/components/SignaturePad.vue'
@@ -519,7 +520,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="dashboard-main-body completed-order-page">
+  <div class="dashboard-main-body order-workspace completed-order-page">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
       <div>
         <h6 class="fw-semibold mb-1" style="color: #ef4444">Completed Order Details</h6>
@@ -619,11 +620,14 @@ onMounted(load)
             </div>
 
             <div class="table-responsive">
-              <table class="table align-middle mb-0 completed-lines-table">
+              <table class="table order-records align-middle mb-0 completed-lines-table">
                 <thead class="table-light">
                   <tr>
                     <th style="width: 44px;">
-                      <input v-model="allVisibleSelected" type="checkbox" class="form-check-input" />
+                      <label class="mb-0 d-inline-flex align-items-center gap-2">
+                        <input v-model="allVisibleSelected" type="checkbox" class="form-check-input" aria-label="Select all eligible items" />
+                        <span class="d-lg-none">Select all eligible items</span>
+                      </label>
                     </th>
                     <th>Product</th>
                     <th>Vendor</th>
@@ -640,16 +644,17 @@ onMounted(load)
                 </thead>
                 <tbody>
                   <tr v-for="line in details" :key="line.id">
-                    <td>
+                    <td data-label="Select">
                       <input
                         v-if="line.Status !== 'cancelled'"
                         v-model="selected"
+                        :aria-label="'Select ' + (line.product?.Product_Name || lineSku(line) || line.id)"
                         :value="line.id"
                         type="checkbox"
                         class="form-check-input"
                       />
                     </td>
-                    <td>
+                    <td data-label="Product">
                       <div class="d-flex align-items-center gap-2 product-cell">
                         <div class="product-thumb">
                           <img v-if="productImage(line)" :src="productImage(line)" alt="" />
@@ -662,32 +667,32 @@ onMounted(load)
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Vendor">
                       <OrderLineOwnerBadge :line="line" @view="selectedVendor = $event" />
                     </td>
-                    <td class="text-center">{{ Number(line.Quantity || 0) }}</td>
-                    <td class="text-end">
+                    <td data-label="Qty" class="text-center">{{ Number(line.Quantity || 0) }}</td>
+                    <td data-label="Unit" class="text-end">
                       <div>{{ money(line.Discounted_Unit_Price || line.Price) }}</div>
                       <small v-if="line.Original_Unit_Price && Number(line.Original_Unit_Price) > Number(line.Discounted_Unit_Price || line.Price)" class="text-muted text-decoration-line-through">
                         {{ money(line.Original_Unit_Price) }}
                       </small>
                     </td>
-                    <td class="text-end">
+                    <td data-label="Discount" class="text-end">
                       <span v-if="lineDiscount(line) > 0">{{ money(lineDiscount(line)) }}</span>
                       <span v-else class="text-muted">-</span>
                     </td>
-                    <td class="text-end">{{ money(line.Vat) }}</td>
-                    <td class="text-end fw-semibold">{{ money(lineSoldAmount(line)) }}</td>
-                    <td class="text-end">
+                    <td data-label="VAT" class="text-end">{{ money(line.Vat) }}</td>
+                    <td data-label="Subtotal" class="text-end fw-semibold">{{ money(lineSoldAmount(line)) }}</td>
+                    <td data-label="Returned" class="text-end">
                       <div>{{ lineReturnedQty(line) }} / {{ Number(line.Quantity || 0) }}</div>
                       <small class="text-muted">{{ line.Return_State || 'not_returned' }}</small>
                     </td>
-                    <td class="text-end">
+                    <td data-label="Refunded" class="text-end">
                       <div>{{ money(lineRefundedAmount(line)) }}</div>
                       <small class="text-muted">{{ line.Refund_State || 'not_refunded' }}</small>
                     </td>
-                    <td class="text-end fw-semibold">{{ money(lineNetAmount(line)) }}</td>
-                    <td>
+                    <td data-label="Net" class="text-end fw-semibold">{{ money(lineNetAmount(line)) }}</td>
+                    <td data-label="Status">
                       <span class="badge rounded-pill" :class="statusBadgeClass(line.Status)">
                         {{ line.Status || '-' }}
                       </span>
@@ -825,7 +830,7 @@ onMounted(load)
             <div class="card-body">
               <div v-if="!paymentLines.length" class="text-muted small">No payment transaction lines were found.</div>
               <div v-else class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table order-records table-sm align-middle mb-0">
                   <thead>
                     <tr>
                       <th>Method</th>
@@ -836,14 +841,14 @@ onMounted(load)
                   </thead>
                   <tbody>
                     <tr v-for="line in paymentLines" :key="line.id">
-                      <td class="text-capitalize">{{ line.Payment_Method || '-' }}</td>
-                      <td>
+                      <td data-label="Method" class="text-capitalize">{{ line.Payment_Method || '-' }}</td>
+                      <td data-label="Status">
                         <span class="badge rounded-pill" :class="statusBadgeClass(line.Payment_Status)">
                           {{ line.Payment_Status || '-' }}
                         </span>
                       </td>
-                      <td class="text-end">{{ money(line.Payment_Amount) }}</td>
-                      <td class="small">
+                      <td data-label="Amount" class="text-end">{{ money(line.Payment_Amount) }}</td>
+                      <td data-label="Reference" class="small">
                         <span v-if="line.Payment_Method === 'card'">{{ line.Card_Brand || 'Card' }} **** {{ line.Card_Last4 || '----' }}</span>
                         <span v-else-if="line.Payment_Method === 'transfer'">{{ line.Transfer_Reference || line.Transfer_Payer_Name || '-' }}</span>
                         <span v-else-if="line.Payment_Method === 'cod'">{{ line.COD_Note || 'Cash on delivery' }}</span>
@@ -865,7 +870,7 @@ onMounted(load)
             <div class="card-body">
               <div v-if="!vendorOrders.length" class="text-muted small">No vendor split order is linked to this order.</div>
               <div v-else class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table order-records table-sm align-middle mb-0">
                   <thead>
                     <tr>
                       <th>Vendor</th>
@@ -878,16 +883,16 @@ onMounted(load)
                   </thead>
                   <tbody>
                     <tr v-for="vendorOrder in vendorOrders" :key="vendorOrder.id">
-                      <td>{{ vendorOrder.vendor?.Vendor_Name || vendorOrder.vendor?.Vendor_Company_Name || '-' }}</td>
-                      <td class="font-monospace">{{ vendorOrder.Vendor_Order_Code || '-' }}</td>
-                      <td>
+                      <td data-label="Vendor">{{ vendorOrder.vendor?.Vendor_Name || vendorOrder.vendor?.Vendor_Company_Name || '-' }}</td>
+                      <td data-label="Vendor Order" class="font-monospace">{{ vendorOrder.Vendor_Order_Code || '-' }}</td>
+                      <td data-label="Status">
                         <span class="badge rounded-pill" :class="statusBadgeClass(vendorOrder.Status)">
                           {{ vendorOrder.Status || '-' }}
                         </span>
                       </td>
-                      <td class="text-end">{{ money(vendorOrder.Total) }}</td>
-                      <td class="text-end">{{ money(vendorOrder.Refunded_Amount) }}</td>
-                      <td class="text-end">
+                      <td data-label="Total" class="text-end">{{ money(vendorOrder.Total) }}</td>
+                      <td data-label="Refunded" class="text-end">{{ money(vendorOrder.Refunded_Amount) }}</td>
+                      <td data-label="Net payout" class="text-end">
                         <div>{{ money(vendorOrder.Net_Payout_Amount) }}</div>
                         <small v-if="Number(vendorOrder.Payout_Adjustment_Amount || 0) > 0" class="text-muted">
                           Adj {{ money(vendorOrder.Payout_Adjustment_Amount) }}
@@ -940,7 +945,7 @@ onMounted(load)
         <div class="card-body">
           <div v-if="!adjustmentHistory.length" class="text-muted small">No return or refund adjustments yet.</div>
           <div v-else class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+            <table class="table order-records table-sm align-middle mb-0">
               <thead>
                 <tr>
                   <th>Product</th>
@@ -955,21 +960,21 @@ onMounted(load)
               </thead>
               <tbody>
                 <tr v-for="adjustment in adjustmentHistory" :key="adjustment.id">
-                  <td>
+                  <td data-label="Product">
                     <div class="fw-semibold">{{ adjustment.line?.product?.Product_Name || '-' }}</div>
                     <div class="text-muted small">Line #{{ adjustment.Orders_Placed_Details_Id }}</div>
                   </td>
-                  <td>
+                  <td data-label="Type">
                     <span class="badge rounded-pill" :class="statusBadgeClass(adjustment.Adjustment_Type)">
                       {{ adjustment.Adjustment_Type || '-' }}
                     </span>
                   </td>
-                  <td class="text-end">{{ Number(adjustment.Quantity || 0) }}</td>
-                  <td class="text-end">{{ money(adjustment.Amount) }}</td>
-                  <td class="text-end">{{ Number(adjustment.Restock_Quantity || 0) }}</td>
-                  <td class="small">{{ adjustment.Reason || '-' }}</td>
-                  <td>{{ adjustment.Actor_Name || '-' }}</td>
-                  <td class="small">{{ fmt(adjustment.created_at) }}</td>
+                  <td data-label="Qty" class="text-end">{{ Number(adjustment.Quantity || 0) }}</td>
+                  <td data-label="Refund" class="text-end">{{ money(adjustment.Amount) }}</td>
+                  <td data-label="Restock" class="text-end">{{ Number(adjustment.Restock_Quantity || 0) }}</td>
+                  <td data-label="Reason" class="small">{{ adjustment.Reason || '-' }}</td>
+                  <td data-label="Actor">{{ adjustment.Actor_Name || '-' }}</td>
+                  <td data-label="Date" class="small">{{ fmt(adjustment.created_at) }}</td>
                 </tr>
               </tbody>
             </table>

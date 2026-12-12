@@ -285,6 +285,7 @@ onMounted(async () => {
           </div>
 
           <template v-else>
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Vendor registration requests">
             <table class="table bordered-table mb-0">
               <thead>
                 <tr>
@@ -379,6 +380,7 @@ onMounted(async () => {
                 </tr>
               </tbody>
             </table>
+            </div>
 
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
               <span>
@@ -418,7 +420,7 @@ onMounted(async () => {
     <transition name="fade-scale" appear>
       <div v-if="showReject" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
         style="background: rgba(0,0,0,0.5); z-index:1050;">
-        <div class="bg-white radius-12 shadow p-24" style="min-width: 320px; max-width: 480px; width: 100%;">
+        <div class="bg-white radius-12 shadow p-24" style="max-width: 480px; width: calc(100% - 2rem); max-height: 90vh; max-height: 90dvh; overflow-y: auto; overflow-wrap: anywhere;">
           <div class="d-flex justify-content-between align-items-start mb-16">
             <div>
               <h5 class="fw-semibold mb-4">Reject registration</h5>
@@ -432,7 +434,7 @@ onMounted(async () => {
             <textarea v-model="rejectNote" rows="3" class="form-control radius-8" placeholder="Let the vendor know why (stored on the record)."></textarea>
           </div>
 
-          <div class="d-flex justify-content-end gap-2">
+          <div class="d-flex flex-wrap justify-content-end gap-2">
             <button type="button" class="btn btn-outline-secondary" @click="closeReject">Cancel</button>
             <button type="button" class="btn btn-danger" :disabled="isRejecting" @click="confirmReject">
               <span v-if="isRejecting" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>

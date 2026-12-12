@@ -140,39 +140,39 @@ onMounted(fetchDetails)
       <!-- Left: Details -->
       <div class="col-12 col-lg-7">
         <div class="card radius-12 overflow-hidden">
-          <div class="card-header d-flex align-items-center justify-content-between">
+          <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
             <div class="fw-semibold">Vendor Order Summary</div>
             <span class="badge bg-secondary">{{ vendorOrder?.Status }}</span>
           </div>
 
           <div class="card-body">
             <div class="row g-3">
-              <div class="col-6">
+              <div class="col-12 col-sm-6 text-break">
                 <div class="text-muted small">Vendor Order Code</div>
                 <div class="font-monospace">{{ vendorOrder?.Vendor_Order_Code || "-" }}</div>
               </div>
 
-              <div class="col-6">
+              <div class="col-12 col-sm-6 text-break">
                 <div class="text-muted small">Order Code</div>
                 <div class="font-monospace">{{ order?.Order_Code || "-" }}</div>
               </div>
 
-              <div class="col-4">
+              <div class="col-6 col-md-3 text-break">
                 <div class="text-muted small">Sub Total</div>
                 <div>{{ Number(vendorOrder?.Sub_Total || 0).toFixed(3) }}</div>
               </div>
 
-              <div class="col-4">
+              <div class="col-6 col-md-3 text-break">
                 <div class="text-muted small">VAT</div>
                 <div>{{ Number(vendorOrder?.VAT || 0).toFixed(3) }}</div>
               </div>
 
-              <div class="col-4">
+              <div class="col-6 col-md-3 text-break">
                 <div class="text-muted small">Shipping</div>
                 <div>{{ Number(vendorOrder?.Shipping || 0).toFixed(3) }}</div>
               </div>
 
-              <div class="col-4">
+              <div class="col-6 col-md-3 text-break">
                 <div class="text-muted small">Total</div>
                 <div class="fw-semibold">{{ Number(vendorOrder?.Total || 0).toFixed(3) }}</div>
               </div>

@@ -151,6 +151,7 @@ onMounted(fetchShippers)
       </div>
 
       <div class="card-body">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Shipping providers">
         <table class="table bordered-table mb-0">
           <thead>
             <tr>
@@ -195,6 +196,7 @@ onMounted(fetchShippers)
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>

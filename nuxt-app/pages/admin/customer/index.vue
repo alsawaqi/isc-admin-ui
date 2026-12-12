@@ -174,13 +174,10 @@ const sendCustomerNotification = async () => {
 
 watch(
   () => [table.page, table.perPage, table.search, table.sortBy, table.sortDir],
-  fetchCustomers,
-  { immediate: true }
-);  
+  fetchCustomers
+);
 
-onMounted(async () => {
-    await fetchCustomers();
-});
+onMounted(fetchCustomers);
 
 </script>
 <template>
@@ -193,10 +190,10 @@ onMounted(async () => {
             <h6 class="fw-semibold mb-0" style="color: #10b981">Customers</h6>
             <ul class="d-flex align-items-center gap-2">
                 <li class="fw-medium">
-                    <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+                    <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
                         <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
                         Dashboard
-                    </a>
+                    </NuxtLink>
                 </li>
                 <li>-</li>
                 <li class="fw-medium">Customers</li>
@@ -232,7 +229,8 @@ onMounted(async () => {
 
                 </div>
                 <div class="card-body">
-                    <table class="table bordered-table mb-0">
+                    <div class="table-responsive" role="region" aria-label="Customers" tabindex="0">
+                      <table class="table account-records bordered-table mb-0">
                         <thead>
                             <tr>
                                 <th scope="col">
@@ -248,7 +246,7 @@ onMounted(async () => {
                                 <th scope="col">Full Name</th>
                                 <th scope="col">Telephone</th>
                                 <th scope="col">Email Address</th>
-                                <th scope="col">Loyality Points</th>
+                                <th scope="col">Loyalty Points</th>
                                 <th scope="col">View Orders</th>
                                 <th scope="col">View Cart</th>
                                 <th scope="col">View Favorites</th>
@@ -262,7 +260,7 @@ onMounted(async () => {
                         <tbody>
 
                             <tr v-for="(customer, index) in customers" :key="customer.id">
-                                <td>
+                                <td data-label="No.">
                                     <div class="form-check style-check d-flex align-items-center">
                                       
                                         <label class="form-check-label" :for="'check' + customer.id">
@@ -270,14 +268,14 @@ onMounted(async () => {
                                         </label>            
                                         </div>   
                                         </td>
-                                        <td>{{ customer.Customer_Full_Name }}</td>
-                                        <td>{{ customer.Telephone }}</td>
-                                        <td>{{ customer.Email_Address }}</td>
-                                        <td>{{ customer.loyalty[0]?.Points_Earned }}</td>
-                                        <td><NuxtLink :to="`/admin/orders/customer/${customer.id}`">View Orders</NuxtLink></td>
-                                        <td><NuxtLink :to="`/admin/customer/cart/${customer.id}`">View Carts</NuxtLink></td>
-                                        <td><NuxtLink :to="`/admin/customer/favorites/${customer.id}`">View Favorites</NuxtLink></td>
-                                        <td>
+                                        <td data-label="Name">{{ customer.Customer_Full_Name }}</td>
+                                        <td data-label="Phone">{{ customer.Telephone }}</td>
+                                        <td data-label="Email">{{ customer.Email_Address }}</td>
+                                        <td data-label="Points">{{ customer.loyalty?.[0]?.Points_Earned }}</td>
+                                        <td data-label="Orders"><NuxtLink :to="`/admin/orders/customer/${customer.id}`">View Orders</NuxtLink></td>
+                                        <td data-label="Cart"><NuxtLink :to="`/admin/customer/cart/${customer.id}`">View Carts</NuxtLink></td>
+                                        <td data-label="Favorites"><NuxtLink :to="`/admin/customer/favorites/${customer.id}`">View Favorites</NuxtLink></td>
+                                        <td data-label="Message">
                                           <button
                                             type="button"
                                             class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
@@ -287,7 +285,7 @@ onMounted(async () => {
                                             Notify
                                           </button>
                                         </td>
-                                        <td>
+                                        <td data-label="Access">
 
                                             <button type="button" class="btn btn-sm"
                                         :class="customer.users?.No_Login === '1.0' ? 'btn-success' : 'btn-danger'"
@@ -304,7 +302,8 @@ onMounted(async () => {
 
 
                         </tbody>
-                    </table>
+                      </table>
+                    </div>
 
                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
             <span>
@@ -401,12 +400,16 @@ onMounted(async () => {
   background: #fff;
   border-radius: 8px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
-  overflow: hidden;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
 }
 
 .notify-modal-header,
 .notify-modal-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;

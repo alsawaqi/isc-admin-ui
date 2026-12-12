@@ -168,7 +168,7 @@ onMounted(load)
   <div class="dashboard-main-body vendor-admin-page">
     <!-- Header -->
     <div class="vendor-hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
-      <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-3 flex-wrap">
         <span class="vendor-stat-icon bg-primary-50 text-primary-600"><iconify-icon icon="solar:shop-2-linear" /></span>
         <div>
           <h5 class="fw-semibold mb-1">{{ vendor?.Vendor_Name || 'Vendor request' }}</h5>
@@ -292,7 +292,7 @@ onMounted(load)
           <div v-else class="row g-3">
             <div class="col-md-6 col-xl-3" v-for="d in (vendor.documents as VendorDoc[])" :key="d.id">
               <div class="doc-card">
-                <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
                   <div>
                     <div class="fw-semibold small">{{ docLabel(d.Document_Type) }}</div>
                     <div class="text-muted" style="font-size:.72rem">{{ d.Document_Name }} <span v-if="formatSize(d.File_Size)">· {{ formatSize(d.File_Size) }}</span></div>
@@ -346,7 +346,7 @@ onMounted(load)
     <transition name="fade-scale" appear>
       <div v-if="showReject" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
         style="background: rgba(0,0,0,0.5); z-index:1050;">
-        <div class="bg-white radius-12 shadow p-24" style="min-width: 320px; max-width: 480px; width: 100%;">
+        <div class="bg-white radius-12 shadow p-24" style="max-width: 480px; width: calc(100% - 2rem); max-height: 90vh; max-height: 90dvh; overflow-y: auto; overflow-wrap: anywhere;">
           <div class="d-flex justify-content-between align-items-start mb-16">
             <div>
               <h5 class="fw-semibold mb-4">Reject registration</h5>
@@ -358,7 +358,7 @@ onMounted(load)
             <label class="form-label fw-semibold text-sm">Reason (optional)</label>
             <textarea v-model="rejectNote" rows="3" class="form-control radius-8" placeholder="Let the vendor know why (stored on the record)."></textarea>
           </div>
-          <div class="d-flex justify-content-end gap-2">
+          <div class="d-flex flex-wrap justify-content-end gap-2">
             <button type="button" class="btn btn-outline-secondary" @click="showReject = false">Cancel</button>
             <button type="button" class="btn btn-danger" :disabled="isRejecting" @click="confirmReject">
               <span v-if="isRejecting" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Reject

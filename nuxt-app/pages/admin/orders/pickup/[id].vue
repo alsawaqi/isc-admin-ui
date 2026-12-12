@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/components/admin/orders/order-layout.css'
 import { getOrderLines, type OrderLine } from '~/utils/orderLines'
 import { definePageMeta, navigateTo, useNuxtApp, useRoute } from '#imports'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -173,7 +174,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="dashboard-main-body">
+  <div class="dashboard-main-body order-workspace">
     <!-- Screen UI: hidden only while a pickup doc is being printed via the
          buttons (body.pickup-doc-printing). Native browser print (Ctrl+P)
          still prints the on-screen invoice card, like the old printA5 flow. -->
@@ -251,7 +252,7 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="table-responsive rounded-3 border">
-                  <table class="table table-hover table-striped align-middle mb-0">
+                  <table class="table order-records table-hover table-striped align-middle mb-0">
                     <thead class="table-light">
                       <tr class="text-muted text-uppercase small">
                         <th style="width:56px;">SL.</th>
@@ -264,14 +265,14 @@ onBeforeUnmount(() => {
                     </thead>
                     <tbody>
                       <tr v-for="(order, index) in items" :key="order.id">
-                        <td class="text-muted">{{ index + 1 }}</td>
-                        <td class="fw-semibold">{{ order.product?.Product_Name || '-' }}</td>
-                        <td>
+                        <td data-label="No." class="text-muted">{{ index + 1 }}</td>
+                        <td data-label="Items" class="fw-semibold">{{ order.product?.Product_Name || '-' }}</td>
+                        <td data-label="Owner">
                           <OrderLineOwnerBadge :line="order" @view="selectedVendor = $event" />
                         </td>
-                        <td class="text-center">{{ order.Quantity }}</td>
-                        <td class="text-end">{{ money(order.Price) }}</td>
-                        <td class="text-end">{{ money(order.Subtotal) }}</td>
+                        <td data-label="Qty" class="text-center">{{ order.Quantity }}</td>
+                        <td data-label="Unit Price" class="text-end">{{ money(order.Price) }}</td>
+                        <td data-label="Price" class="text-end">{{ money(order.Subtotal) }}</td>
                       </tr>
                     </tbody>
                   </table>

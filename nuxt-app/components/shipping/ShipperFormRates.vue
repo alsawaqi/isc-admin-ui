@@ -340,7 +340,7 @@ const addBand = (i: number) => {
     </h6>
 
     <!-- Add-band toolbar -->
-   <div class="d-flex align-items-center gap-2 mb-10">
+   <div class="d-flex flex-wrap align-items-center gap-2 mb-10">
 	  <label class="form-label mb-0 text-sm">Rate Mode</label>
 	  <select v-model="rateMode[i]" @change="onModeChange(i)" class="form-select form-select-sm w-auto radius-8">
 	    <option value="weight">Chargeable Weight</option>
@@ -357,30 +357,30 @@ const addBand = (i: number) => {
 
     <!-- Volume bands -->
     <div class="mb-12"  v-if="rateMode[i] === 'volume'">
-      <div class="d-flex align-items-center justify-content-between">
+      <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
 	        <span class="fw-semibold">CBM / Volume Bands</span>
       </div>
       <div v-if="rows[i].volumeBands.length === 0" class="text-muted mt-8">No volume bands.</div>
 
       <div v-for="(v, j) in rows[i].volumeBands" :key="j" class="p-3 mt-8 border radius-8">
         <div class="row">
-          <div class="col-sm-3 mb-8">
+          <div class="col-sm-6 col-xl-3 mb-8">
             <label class="form-label text-sm">Size Code</label>
 	            <input v-model="rows[i].volumeBands[j].Shippers_Standard_Shipping_Volume_Size" class="form-control radius-8" placeholder="e.g., 0-0.05 CBM"/>
           </div>
-          <div class="col-sm-3 mb-8">
+          <div class="col-sm-6 col-xl-3 mb-8">
             <label class="form-label text-sm">Standard Rate</label>
             <input type="number" step="0.001" v-model.number="rows[i].volumeBands[j].Shippers_Standard_Shipping_Volume_Rate" class="form-control radius-8"/>
           </div>
-          <div class="col-sm-2 mb-8">
+          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
             <label class="form-label text-sm">Min CBM</label>
             <input type="number" step="0.0001" v-model.number="rows[i].volumeBands[j].Shippers_Min_Volume_Cbm" class="form-control radius-8"/>
           </div>
-          <div class="col-sm-2 mb-8">
+          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
             <label class="form-label text-sm">Max CBM</label>
             <input type="number" step="0.0001" v-model.number="rows[i].volumeBands[j].Shippers_Max_Volume_Cbm" class="form-control radius-8"/>
           </div>
-          <div class="col-sm-2 mb-8">
+          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
             <label class="form-label text-sm">Currency</label>
             <input v-model="rows[i].volumeBands[j].Shippers_Currency" maxlength="3" class="form-control radius-8"/>
           </div>
@@ -409,30 +409,30 @@ const addBand = (i: number) => {
 
     <!-- Weight bands -->
     <div class="mt-12" v-if="rateMode[i] === 'weight'">
-      <div class="d-flex align-items-center justify-content-between">
+      <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
 	        <span class="fw-semibold">Chargeable Weight Bands</span>
       </div>
       <div v-if="rows[i].weightBands.length === 0" class="text-muted mt-8">No weight bands.</div>
 
       <div v-for="(w, j) in rows[i].weightBands" :key="j" class="p-3 mt-8 border radius-8">
         <div class="row">
-          <div class="col-sm-3 mb-8">
+          <div class="col-sm-6 col-xl-3 mb-8">
 	            <label class="form-label text-sm">Band Code</label>
 	            <input v-model="rows[i].weightBands[j].Shippers_Standard_Shipping_Weight_Size" class="form-control radius-8" placeholder="e.g., 0–5 KG"/>
           </div>
-          <div class="col-sm-3 mb-8">
+          <div class="col-sm-6 col-xl-3 mb-8">
             <label class="form-label text-sm">Standard Rate</label>
             <input type="number" step="0.001" v-model.number="rows[i].weightBands[j].Shippers_Standard_Shipping_Weight_Rate" class="form-control radius-8"/>
           </div>
-          <div class="col-sm-2 mb-8">
+          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
 	            <label class="form-label text-sm">Min Chargeable KG</label>
             <input type="number" step="0.001" v-model.number="rows[i].weightBands[j].Shippers_Min_Weight_Kg" class="form-control radius-8"/>
           </div>
-          <div class="col-sm-2 mb-8">
+          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
 	            <label class="form-label text-sm">Max Chargeable KG</label>
 	            <input type="number" step="0.001" v-model.number="rows[i].weightBands[j].Shippers_Max_Weight_Kg" class="form-control radius-8" placeholder="blank = no upper limit"/>
           </div>
-          <div class="col-sm-2 mb-8">
+          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
             <label class="form-label text-sm">Currency</label>
             <input v-model="rows[i].weightBands[j].Shippers_Currency" maxlength="3" class="form-control radius-8"/>
           </div>
@@ -462,28 +462,28 @@ const addBand = (i: number) => {
 	    <!-- Centimeter-based calculation preview -->
 	    <div class="mt-12">
 	      <div class="p-3 mt-12 border radius-8 bg-light-subtle">
-	        <div class="d-flex align-items-center justify-content-between mb-2">
+	        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
 	          <span class="fw-semibold">Centimeter-Based Calculation Preview</span>
 	        </div>
 
 	        <div class="row">
-	          <div class="col-sm-2 mb-8">
+	          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
 	            <label class="form-label text-sm">Gross Weight (kg)</label>
 	            <input type="number" step="0.001" v-model.number="tests[i].grossKg" class="form-control radius-8" />
           </div>
-          <div class="col-sm-2 mb-8">
+          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
 	            <label class="form-label text-sm">Length (cm)</label>
 	            <input type="number" step="0.1" v-model.number="tests[i].lengthCm" class="form-control radius-8" />
 	          </div>
-	          <div class="col-sm-2 mb-8">
+	          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
 	            <label class="form-label text-sm">Width (cm)</label>
 	            <input type="number" step="0.1" v-model.number="tests[i].widthCm" class="form-control radius-8" />
 	          </div>
-	          <div class="col-sm-2 mb-8">
+	          <div class="col-sm-6 col-md-4 col-xl-2 mb-8">
 	            <label class="form-label text-sm">Height (cm)</label>
 	            <input type="number" step="0.1" v-model.number="tests[i].heightCm" class="form-control radius-8" />
 	          </div>
-        <div v-if="rows[i]?.volumetricRule" class="col-sm-2 mb-8">
+        <div v-if="rows[i]?.volumetricRule" class="col-sm-6 col-md-4 col-xl-2 mb-8">
   <label class="form-label text-sm">Divisor</label>
   <input
     type="number"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/components/admin/orders/order-layout.css'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { navigateTo, useNuxtApp } from '#imports'
 import {
@@ -158,7 +159,7 @@ function onOrderRowKey(event: KeyboardEvent, order: Order) {
 </script>
 
 <template>
-  <div class="dashboard-main-body completed-orders-list">
+  <div class="dashboard-main-body order-workspace completed-orders-list">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
       <div>
         <h6 class="fw-semibold mb-1" style="color: #1d2939">All Orders</h6>
@@ -179,7 +180,7 @@ function onOrderRowKey(event: KeyboardEvent, order: Order) {
     <div class="card border-0 shadow-sm mb-3">
       <div class="card-body">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div class="d-flex flex-wrap align-items-center gap-3">
+          <div class="d-flex flex-wrap align-items-center gap-3 order-filters">
             <div>
               <label for="completed-orders-page-size" class="form-label small text-muted mb-1">Show</label>
               <select id="completed-orders-page-size" v-model.number="table.perPage" class="form-select form-select-sm">
@@ -222,7 +223,7 @@ function onOrderRowKey(event: KeyboardEvent, order: Order) {
 
     <div class="card border-0 shadow-sm">
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 completed-orders-table" :aria-busy="loading ? 'true' : 'false'" aria-describedby="completed-orders-range">
+        <table class="table order-records table-hover align-middle mb-0 completed-orders-table" :aria-busy="loading ? 'true' : 'false'" aria-describedby="completed-orders-range">
           <caption class="visually-hidden">All orders with customer, fulfillment, payment, vendor split, totals, status, and actions.</caption>
           <thead class="table-light">
             <tr>
@@ -256,38 +257,38 @@ function onOrderRowKey(event: KeyboardEvent, order: Order) {
                 @click="openOrder(order)"
                 @keydown="onOrderRowKey($event, order)"
               >
-                <td>
+                <td data-label="Order">
                   <div class="fw-semibold font-monospace">{{ order.Order_Code || '-' }}</div>
                   <div class="text-muted small font-monospace">{{ order.Transaction_Number || '-' }}</div>
                   <span v-if="order.has_vendor_items" class="badge rounded-pill bg-warning text-dark mt-1" title="This order contains vendor-owned items">
                     Vendor items
                   </span>
                 </td>
-                <td>
+                <td data-label="Customer">
                   <div class="fw-semibold">{{ order.customer_contact?.Contact_Person_Name || '-' }}</div>
                   <div class="text-muted small">{{ order.customer_contact?.Telephone || '-' }}</div>
                 </td>
-                <td>
+                <td data-label="Fulfillment">
                   <div class="fw-semibold">{{ fulfillmentLabel(order) }}</div>
                   <div class="text-muted small">{{ fulfillmentName(order) }}</div>
                   <div v-if="order.Shipping_Basis" class="text-muted small">Basis: {{ order.Shipping_Basis }}</div>
                 </td>
-                <td>{{ itemsLabel(order) }}</td>
-                <td class="text-capitalize">{{ paymentLabel(order) }}</td>
-                <td>
+                <td data-label="Items">{{ itemsLabel(order) }}</td>
+                <td data-label="Payment" class="text-capitalize">{{ paymentLabel(order) }}</td>
+                <td data-label="Vendor Split">
                   <span class="badge rounded-pill bg-info text-dark">
                     {{ order.vendor_orders?.length || 0 }} vendor(s)
                   </span>
                 </td>
-                <td class="text-end text-nowrap">{{ money(order.Shipping_Price) }}</td>
-                <td class="text-end text-nowrap fw-semibold">{{ money(order.Total_Price) }}</td>
-                <td>
+                <td data-label="Shipping" class="text-end text-nowrap">{{ money(order.Shipping_Price) }}</td>
+                <td data-label="Total" class="text-end text-nowrap fw-semibold">{{ money(order.Total_Price) }}</td>
+                <td data-label="Status">
                   <span class="badge rounded-pill admin-status-badge" :class="statusClass(order.Status)">
                     {{ adminStatusLabel(order.Status) }}
                   </span>
                 </td>
-                <td class="text-nowrap">{{ fmt(order.created_at) }}</td>
-                <td class="text-end">
+                <td data-label="Order Date" class="text-nowrap">{{ fmt(order.created_at) }}</td>
+                <td data-label="Action" class="text-end">
                   <NuxtLink
                     :to="`/admin/orders/completed/${order.id}`"
                     class="btn btn-sm btn-primary"

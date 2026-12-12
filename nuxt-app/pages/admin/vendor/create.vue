@@ -113,7 +113,7 @@ onMounted(fetchCountries)
     </div>
 
     <!-- Stepper header -->
-    <div class="d-flex align-items-center gap-2 mb-24">
+    <div class="d-flex align-items-center gap-2 mb-24 vendor-steps">
       <div class="step-pill" :class="step >= 1 ? 'active' : ''">1. Vendor details</div>
       <span class="step-sep">—</span>
       <div class="step-pill" :class="step >= 2 ? 'active' : ''">2. Login</div>
@@ -176,7 +176,7 @@ onMounted(fetchCountries)
         <div class="col-lg-4"><label class="form-label text-sm">Phone</label><input v-model="user.Phone" class="form-control radius-8" /></div>
         <div class="col-lg-4"><label class="form-label text-sm">Password <span class="text-danger">*</span></label><input v-model="user.password" type="password" minlength="8" class="form-control radius-8" required /></div>
         <div class="col-lg-4"><label class="form-label text-sm">Confirm Password <span class="text-danger">*</span></label><input v-model="user.password_confirmation" type="password" minlength="8" class="form-control radius-8" required /></div>
-        <div class="col-12 d-flex justify-content-between">
+        <div class="col-12 d-flex flex-wrap gap-2 justify-content-between">
           <button type="button" class="btn btn-outline-secondary" @click="step = 1">Back</button>
           <button type="submit" class="btn btn-primary px-24" :disabled="submitting">
             <span v-if="submitting" class="spinner-border spinner-border-sm me-1"></span>
@@ -191,7 +191,7 @@ onMounted(fetchCountries)
       <div class="mb-3"><iconify-icon icon="solar:check-circle-bold" class="text-success" style="font-size:3rem"></iconify-icon></div>
       <h5 class="fw-semibold">Vendor created</h5>
       <p class="text-muted">{{ createdVendor?.Vendor_Name }} ({{ createdVendor?.Vendor_Code }}) is active and can log in to add products.</p>
-      <div class="d-flex justify-content-center gap-2 mt-3">
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
         <NuxtLink to="/admin/vendor/manage" class="btn btn-primary">Go to Manage Vendors</NuxtLink>
         <button type="button" class="btn btn-outline-secondary" @click="$router.go(0)">Create another</button>
       </div>
@@ -205,4 +205,8 @@ onMounted(fetchCountries)
 .step-pill.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
 .step-sep { color: #9ca3af; }
 .card { border: 1px solid #e5e7eb; box-shadow: 0 12px 34px rgba(15, 23, 42, .055); }
+@media (max-width: 575px) {
+  .vendor-steps .step-sep { display: none; }
+  .step-pill { padding-inline: .5rem; text-align: center; }
+}
 </style>

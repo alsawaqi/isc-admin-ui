@@ -128,25 +128,25 @@ onMounted(fetchReports)
     <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
 
     <div class="row g-3 mb-24">
-      <div class="col-md-3">
+      <div class="col-12 col-sm-6 col-lg-3">
         <div class="report-stat">
           <div class="text-muted small">Sold Amount</div>
           <div class="fw-semibold fs-5">{{ money(summary.sold_amount) }}</div>
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-12 col-sm-6 col-lg-3">
         <div class="report-stat">
           <div class="text-muted small">Refunded</div>
           <div class="fw-semibold fs-5 text-danger">{{ money(summary.refunded_amount) }}</div>
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-12 col-sm-6 col-lg-3">
         <div class="report-stat">
           <div class="text-muted small">Net Amount</div>
           <div class="fw-semibold fs-5 text-success">{{ money(summary.net_amount) }}</div>
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-12 col-sm-6 col-lg-3">
         <div class="report-stat">
           <div class="text-muted small">Pending Payouts</div>
           <div class="fw-semibold fs-5 text-warning">{{ money(summary.pending_payout_amount) }}</div>
@@ -267,8 +267,24 @@ onMounted(fetchReports)
   }
 
   .report-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     border-right: 0;
     border-bottom: 1px solid #e5e7eb;
+  }
+}
+
+.report-stat {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 575.98px) {
+  .report-filter {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  .report-tab {
+    min-height: 44px;
   }
 }
 </style>

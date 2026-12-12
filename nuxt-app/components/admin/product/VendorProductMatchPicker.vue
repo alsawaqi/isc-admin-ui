@@ -33,18 +33,18 @@ onMounted(search)
     <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
     <label class="d-block mb-2"><input v-model="mode" type="radio" value="existing" /> Link to an existing product</label>
     <div v-if="mode === 'existing'">
-      <div class="d-flex gap-2 mb-2">
+      <div class="d-flex flex-column flex-sm-row gap-2 mb-2">
         <input v-model="query" aria-label="Search master products" placeholder="Search name, product code or SKU" class="form-control" @keydown.enter.prevent="search" />
         <button type="button" class="btn btn-outline-primary" :disabled="busy" @click="search">Search</button>
       </div>
       <p v-if="busy" role="status">Loading matches…</p>
       <p v-else-if="!matches.length">No matches found in this sub-subcategory.</p>
       <div class="overflow-auto" style="max-height: 320px">
-        <label v-for="match in matches" :key="match.id" class="d-block border rounded p-2 mb-2">
+        <label v-for="match in matches" :key="match.id" class="d-block border rounded p-2 mb-2 text-break">
           <input v-model="selected" type="radio" :value="match.id" :disabled="match.already_linked" />
           <strong class="ms-2">{{ match.name }}</strong> <span class="small">{{ match.code }} · {{ match.sku }}</span>
-          <span v-if="match.already_linked" class="badge bg-secondary ms-2">Already linked to this vendor</span>
-          <span v-else-if="match.same_name" class="badge bg-info ms-2">Same name — verify specifications</span>
+          <span v-if="match.already_linked" class="badge bg-secondary text-wrap ms-2">Already linked to this vendor</span>
+          <span v-else-if="match.same_name" class="badge bg-info text-wrap ms-2">Same name — verify specifications</span>
           <div class="small text-muted mt-1">{{ match.description }}</div>
           <div v-for="(spec, index) in match.specifications" :key="index" class="small">{{ spec.name }}: {{ spec.value }}</div>
         </label>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/components/admin/orders/order-layout.css'
 import { getOrderLines } from '~/utils/orderLines'
 import { useParam, useNuxtApp, navigateTo, definePageMeta } from '#imports';
 
@@ -64,7 +65,7 @@ definePageMeta({
 
 <template>
 
-      <div class="dashboard-main-body">
+      <div class="dashboard-main-body order-workspace">
 
   <!-- Page header / breadcrumbs -->
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -143,7 +144,7 @@ definePageMeta({
 
             <!-- Items -->
             <div class="table-responsive rounded-3 border">
-              <table class="table table-hover table-striped align-middle mb-0">
+              <table class="table order-records table-hover table-striped align-middle mb-0">
                 <thead class="table-light">
                   <tr class="text-muted text-uppercase small">
                     <th style="width:56px;">SL.</th>
@@ -157,14 +158,14 @@ definePageMeta({
                 </thead>
                 <tbody>
                   <tr v-for="(order, index) in items" :key="order.id">
-                    <td class="text-muted">{{ index + 1 }}</td>
-                    <td class="fw-semibold">{{ order.product?.Product_Name }}</td>
-                    <td>
+                    <td data-label="No." class="text-muted">{{ index + 1 }}</td>
+                    <td data-label="Items" class="fw-semibold">{{ order.product?.Product_Name }}</td>
+                    <td data-label="Owner">
                       <OrderLineOwnerBadge :line="order" @view="selectedVendor = $event" />
                     </td>
-                    <td class="text-center">{{ order.Quantity }}</td>
-                    <td class="text-end">OMR {{ Number(order.Price || 0).toFixed(3) }}</td>
-                    <td class="text-end">OMR {{ Number(order.Subtotal || 0).toFixed(3) }}</td>
+                    <td data-label="Qty" class="text-center">{{ order.Quantity }}</td>
+                    <td data-label="Unit Price" class="text-end">OMR {{ Number(order.Price || 0).toFixed(3) }}</td>
+                    <td data-label="Price" class="text-end">OMR {{ Number(order.Subtotal || 0).toFixed(3) }}</td>
                     
                   </tr>
                 </tbody>

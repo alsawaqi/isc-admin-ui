@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/components/admin/orders/order-layout.css'
 import { getOrderLines } from '~/utils/orderLines'
 import { definePageMeta, useRoute, navigateTo, useNuxtApp } from '#imports'
 import { ref, onMounted, computed } from 'vue'
@@ -118,7 +119,7 @@ onMounted(async () => {
 
 
  <template>
-  <div class="dashboard-main-body">
+  <div class="dashboard-main-body order-workspace">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
       <h6 class="font-semibold mb-0 dark:text-white">Invoice</h6>
     </div>
@@ -218,7 +219,7 @@ onMounted(async () => {
 
               <!-- Items -->
               <div class="table-responsive mb-3">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table order-records table-sm align-middle mb-0">
                   <thead class="table-light">
                     <tr class="text-muted">
                       <th>SL.</th>
@@ -231,16 +232,16 @@ onMounted(async () => {
                   </thead>
                   <tbody>
                     <tr v-for="(line, i) in items" :key="line.id">
-                      <td class="text-muted">{{ i + 1 }}</td>
-                      <td>{{ line.product?.Product_Name || '-' }}</td>
-                      <td>
+                      <td data-label="No." class="text-muted">{{ i + 1 }}</td>
+                      <td data-label="Item">{{ line.product?.Product_Name || '-' }}</td>
+                      <td data-label="Owner">
                         <OrderLineOwnerBadge :line="line" @view="selectedVendor = $event" />
                       </td>
-                      <td class="text-center">{{ line.Quantity }}</td>
-                      <td class="text-end">
+                      <td data-label="Qty" class="text-center">{{ line.Quantity }}</td>
+                      <td data-label="Unit Price" class="text-end">
                         OMR {{ Number(line.Price || 0).toFixed(3) }}
                       </td>
-                      <td class="text-end">
+                      <td data-label="Subtotal" class="text-end">
                         OMR {{ Number(line.Subtotal || 0).toFixed(3) }}
                       </td>
                     </tr>
@@ -281,7 +282,7 @@ onMounted(async () => {
     </div>
 
     <!-- Signature overlay -->
-    <div v-if="showSignature" class="sig-modal-backdrop">
+    <div v-if="showSignature" class="order-signature-backdrop">
       <div class="sig-modal" role="dialog" aria-modal="true" aria-label="Signature dialog">
         <div class="d-flex justify-content-between align-items-center mb-2">
           <h6 class="mb-0">Sign to confirm shipment</h6>

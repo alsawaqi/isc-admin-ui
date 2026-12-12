@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/components/admin/orders/order-layout.css'
 import { getOrderLines } from '~/utils/orderLines'
 import { definePageMeta, useRoute, useNuxtApp, navigateTo } from '#imports';
 import { ref, onMounted, computed } from 'vue'
@@ -225,7 +226,7 @@ onMounted(async()=> await getorders())
 
 <template>
 
-  <div class="dashboard-main-body">
+  <div class="dashboard-main-body order-workspace">
 
     <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
       <h6 class="font-semibold mb-0 dark:text-white">Invoice List</h6>
@@ -379,7 +380,7 @@ onMounted(async()=> await getorders())
 
                   <!-- Items -->
                   <div class="table-responsive mb-3">
-                    <table class="table table-sm align-middle mb-0">
+                    <table class="table order-records table-sm align-middle mb-0">
                       <thead class="table-light">
                         <tr class="text-muted">
                           <th>SL.</th>
@@ -398,15 +399,15 @@ onMounted(async()=> await getorders())
                          
 
                         <tr v-for="(line, i) in items" :key="line.id">
-                          <td class="text-muted">
+                          <td data-label="No." class="text-muted">
                              {{ i + 1 }}
                           </td>
-                          <td>{{ line.product?.Product_Name || '-' }}</td>
-                          <td>
+                          <td data-label="Item">{{ line.product?.Product_Name || '-' }}</td>
+                          <td data-label="Owner">
                             <OrderLineOwnerBadge :line="line" @view="selectedVendor = $event" />
                           </td>
-                          <td class="text-center">{{ line.Quantity }}</td>
-                          <td class="text-end">
+                          <td data-label="Qty" class="text-center">{{ line.Quantity }}</td>
+                          <td data-label="Unit Price" class="text-end">
                             <div>OMR {{ Number(line.Price || 0).toFixed(3) }}</div>
                             <div v-if="Number(line.Line_Discount_Amount || 0) > 0" class="small text-muted text-decoration-line-through">
                               OMR {{ Number(line.Original_Unit_Price || line.Price || 0).toFixed(3) }}
@@ -416,8 +417,8 @@ onMounted(async()=> await getorders())
                               <span v-if="line.Product_Discount_Name">({{ line.Product_Discount_Name }})</span>
                             </div>
                           </td>
-                          <td class="text-end">OMR {{ Number(line.Subtotal || 0).toFixed(3) }}</td>
-                          <td class="text-end">
+                          <td data-label="Subtotal" class="text-end">OMR {{ Number(line.Subtotal || 0).toFixed(3) }}</td>
+                          <td data-label="Status" class="text-end">
                             <span class="badge rounded-pill" :class="{
                               'bg-secondary': line.Status === 'pending',
                               'bg-info': line.Status === 'processing',
@@ -516,7 +517,7 @@ onMounted(async()=> await getorders())
               </div>
 
               <div v-if="orders.transaction && (orders.transaction.details?.length || 0) > 0" class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table order-records table-sm align-middle mb-0">
                   <thead class="table-light">
                     <tr class="text-muted">
                       
@@ -534,7 +535,7 @@ onMounted(async()=> await getorders())
                  
 
                       <!-- Payment method -->
-                      <td class="text-capitalize">
+                      <td data-label="Payment" class="text-capitalize">
                         <span class="badge rounded-pill" :class="{
                           'bg-success': t.Payment_Method === 'card',
                           'bg-primary': t.Payment_Method === 'transfer',
@@ -559,11 +560,11 @@ onMounted(async()=> await getorders())
                         </span>
                       </td>
 
-                      <td class="text-end text-nowrap">
+                      <td data-label="Payment Amount" class="text-end text-nowrap">
                         OMR {{ Number(t.Payment_Amount || 0).toFixed(3) }}
                       </td>
 
-                      <td class="text-end text-nowrap">
+                      <td data-label="Loyalty Discount" class="text-end text-nowrap">
                         <span v-if="Number(t.Discount_Amount || 0) > 0">
                           OMR {{ Number(t.Discount_Amount || 0).toFixed(3) }}
                         </span>
@@ -571,7 +572,7 @@ onMounted(async()=> await getorders())
                       </td>
 
                       <!-- Payment status -->
-                      <td>
+                      <td data-label="Status">
                         <span class="badge rounded-pill" :class="{
                           'bg-secondary': t.Payment_Status === 'pending_authorization',
                           'bg-info': t.Payment_Status === 'pending_verification',
@@ -584,7 +585,7 @@ onMounted(async()=> await getorders())
                       </td>
 
                       <!-- Notes -->
-                      <td class="small text-muted">
+                      <td data-label="Notes" class="small text-muted">
                         <span v-if="t.Payment_Method === 'card' && t.Card_Transaction_Id">
                           Txn: {{ t.Card_Transaction_Id }}
                         </span>
@@ -617,7 +618,7 @@ onMounted(async()=> await getorders())
 
 
   <!-- Cancel modal -->
-<div v-if="showCancel" class="sig-modal-backdrop">
+<div v-if="showCancel" class="order-signature-backdrop">
   <div class="sig-modal" role="dialog" aria-modal="true" aria-label="Cancel dialog">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <h6 class="mb-0">Cancel order</h6>
@@ -645,7 +646,7 @@ onMounted(async()=> await getorders())
 </div>
 
 
-  <div v-if="showSignature" class="sig-modal-backdrop">
+  <div v-if="showSignature" class="order-signature-backdrop">
   <div class="sig-modal" role="dialog" aria-modal="true" aria-label="Signature dialog">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <h6 class="mb-0">Sign to confirm packing</h6>
@@ -694,18 +695,6 @@ onMounted(async()=> await getorders())
   }
 }
 
-
-/* Simple overlay */
-.sig-modal-backdrop{
-  position: fixed; inset: 0; background: rgba(0,0,0,.45);
-  display: flex; align-items: center; justify-content: center;
-  z-index: 1050; /* above most UI */
-}
-.sig-modal{
-  width: min(640px, 92vw);
-  background: #fff; border-radius: .5rem; padding: 1rem;
-  box-shadow: 0 12px 40px rgba(0,0,0,.25);
-}
 
 /* Nice A5 preview width on screen (optional) */
 @media screen {

@@ -317,10 +317,10 @@ onMounted(async () => {
       <h6 class="fw-semibold mb-0" style="color: #73da1b">Subcategory</h6>
       <ul class="d-flex align-items-center gap-2">
         <li class="fw-medium">
-          <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+          <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
             <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
             Dashboard
-          </a>
+          </NuxtLink>
         </li>
         <li>-</li>
         <li class="fw-medium">Subcategory</li>
@@ -461,7 +461,8 @@ onMounted(async () => {
 
                 <ul>
                   <li>
-                    <table class="table bordered-table mb-0 ml-4">
+                    <div class="table-responsive" role="region" aria-label="Subcategories" tabindex="0">
+                      <table class="table bordered-table mb-0">
                       <thead>
                         <tr>
                           <th>S.L</th>
@@ -498,7 +499,8 @@ onMounted(async () => {
                           </td>
                         </tr>
                       </tbody>
-                    </table>
+                      </table>
+                    </div>
                   </li>
                 </ul>
               </li>
@@ -624,7 +626,7 @@ onMounted(async () => {
 .category-tree ul {
   list-style: none;
   margin: 0;
-  padding-left: 1.2rem;
+  padding-left: clamp(0.3rem, 1.5vw, 1.2rem);
 }
 
 .category-tree li {
@@ -637,6 +639,7 @@ onMounted(async () => {
   text-decoration: none;
   font: 14px/1.4 "Inter", sans-serif;
   display: inline-block;
+  overflow-wrap: anywhere;
 }
 
 .category-tree li::before {

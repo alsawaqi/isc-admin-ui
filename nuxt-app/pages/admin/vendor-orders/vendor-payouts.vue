@@ -463,6 +463,7 @@ onMounted(fetchList)
 .payout-modal-card {
   width: min(520px, 100%);
   max-height: 90vh;
+  max-height: 90dvh;
   overflow: auto;
   background: #fff;
   border-radius: 12px;
@@ -516,7 +517,8 @@ onMounted(fetchList)
 
 .payout-summary {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
   gap: 1rem;
   padding: 1rem;
   background: #f8fafc;
@@ -557,5 +559,12 @@ onMounted(fetchList)
   border-top: 1px solid #e2e8f0;
   background: #fafafa;
   border-radius: 0 0 12px 12px;
+}
+@media (max-width: 575px) {
+  .filters-row, .filters-row .search-input { width: 100%; }
+  .filters-row .filter-select { flex: 1 1 8rem; }
+  .payout-summary { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .payout-modal-body, .payout-modal-header, .payout-modal-footer { padding: 1rem; }
+  .payout-modal-footer { flex-wrap: wrap; }
 }
 </style>

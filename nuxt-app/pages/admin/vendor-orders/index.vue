@@ -331,7 +331,7 @@ onMounted(fetchList)
           </table>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center p-3">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center p-3">
           <div class="text-muted small">
             Page {{ page }} / {{ totalPages }} — Total: {{ total }}
           </div>

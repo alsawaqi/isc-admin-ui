@@ -282,7 +282,7 @@ onMounted(fetchDetails)
         Temp Product #{{ tempId }}
       </h6>
 
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap gap-2">
         <NuxtLink
           v-if="product"
           :to="`/admin/products-temp/vendors/${product.Vendor_Id}`"
@@ -341,7 +341,7 @@ onMounted(fetchDetails)
       </div>
     </div>
 
-    <div class="d-flex justify-content-end gap-2">
+    <div class="d-flex flex-wrap justify-content-end gap-2">
       <button class="btn btn-light" @click="showApprove = false; commissionError = null" :disabled="busyAction">Cancel</button>
       <button class="btn btn-success" @click="approveTemp" :disabled="busyAction">
         {{ busyAction ? 'Approving...' : 'Approve' }}
@@ -355,7 +355,7 @@ onMounted(fetchDetails)
     <h6 class="mb-2">Review / Request Changes</h6>
     <textarea v-model="reviewNote" class="form-control" rows="4" placeholder="Write notes for the vendor..."></textarea>
 
-    <div class="d-flex justify-content-end gap-2 mt-3">
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
       <button class="btn btn-light" @click="showReview = false" :disabled="busyAction">Cancel</button>
       <button class="btn btn-warning" @click="reviewTemp" :disabled="busyAction">
         {{ busyAction ? 'Saving...' : 'Save Review' }}
@@ -369,7 +369,7 @@ onMounted(fetchDetails)
     <h6 class="mb-2">Reject Product</h6>
     <textarea v-model="rejectReason" class="form-control" rows="4" placeholder="Rejection reason..."></textarea>
 
-    <div class="d-flex justify-content-end gap-2 mt-3">
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
       <button class="btn btn-light" @click="showReject = false" :disabled="busyAction">Cancel</button>
       <button class="btn btn-danger" @click="rejectTemp" :disabled="busyAction">
         {{ busyAction ? 'Rejecting...' : 'Reject' }}
@@ -462,12 +462,12 @@ onMounted(fetchDetails)
                 <div class="text-muted">{{ product.Description_Ar }}</div>
               </div>
 
-              <div class="col-6">
+              <div class="col-12 col-sm-6 text-break">
                 <div class="fw-semibold">Price</div>
                 <div>{{ Number(product.Product_Price || 0).toFixed(3) }}</div>
               </div>
 
-              <div class="col-6">
+              <div class="col-12 col-sm-6 text-break">
                 <div class="fw-semibold">Stock</div>
                 <div>{{ product.Product_Stock }}</div>
               </div>
@@ -481,32 +481,32 @@ onMounted(fetchDetails)
   <hr />
 </div>
 
-<div class="col-6">
+<div class="col-12 col-sm-6 text-break">
   <div class="fw-semibold">Category</div>
   <div>{{ product.department?.Product_Department_Name ?? ("#" + product.Product_Department_Id) }}</div>
 </div>
 
-<div class="col-6">
+<div class="col-12 col-sm-6 text-break">
   <div class="fw-semibold">Subcategory</div>
   <div>{{ product.subDepartment?.Sub_Department_Name ?? ("#" + product.Product_Sub_Department_Id) }}</div>
 </div>
 
-<div class="col-6">
+<div class="col-12 col-sm-6 text-break">
   <div class="fw-semibold">Sub-subcategory</div>
   <div>{{ product.subSubDepartment?.Product_Sub_Sub_Department_Name ?? ("#" + product.Product_Sub_Sub_Department_Id) }}</div>
 </div>
 
-<div class="col-6">
+<div class="col-12 col-sm-6 text-break">
   <div class="fw-semibold">Type</div>
   <div>{{ product.type?.Product_Types_Name ?? ("#" + product.Product_Type_Id) }}</div>
 </div>
 
-<div class="col-6">
+<div class="col-12 col-sm-6 text-break">
   <div class="fw-semibold">Brand</div>
   <div>{{ product.brand?.Products_Brands_Name ?? (product.Product_Brand_Id ? ("#" + product.Product_Brand_Id) : "-") }}</div>
 </div>
 
-<div class="col-6">
+<div class="col-12 col-sm-6 text-break">
   <div class="fw-semibold">Manufacture</div>
   <div>{{ product.manufacture?.Products_Manufacture_Name ?? (product.Product_Manufacture_Id ? ("#" + product.Product_Manufacture_Id) : "-") }}</div>
 </div>
@@ -516,12 +516,12 @@ onMounted(fetchDetails)
                 <hr />
               </div>
 
-              <div class="col-6">
+              <div class="col-12 col-sm-6 text-break">
                 <div class="fw-semibold">Vendor ID</div>
                 <div class="font-monospace">{{ product.Vendor_Id }}</div>
               </div>
 
-              <div class="col-6">
+              <div class="col-12 col-sm-6 text-break">
                 <div class="fw-semibold">Submitted At</div>
                 <div>{{ product.Submitted_At ? new Date(product.Submitted_At).toLocaleString() : "-" }}</div>
               </div>
@@ -535,17 +535,17 @@ onMounted(fetchDetails)
                 <hr />
               </div>
 
-              <div class="col-4">
+              <div class="col-12 col-sm-4 text-break">
                 <div class="fw-semibold">Weight (Kg)</div>
                 <div>{{ product.Weight_Kg ?? "-" }}</div>
               </div>
 
-              <div class="col-4">
+              <div class="col-12 col-sm-4 text-break">
                 <div class="fw-semibold">Volume (CBM)</div>
                 <div>{{ product.Volume_Cbm ?? "-" }}</div>
               </div>
 
-              <div class="col-4">
+              <div class="col-12 col-sm-4 text-break">
                 <div class="fw-semibold">Dimensions</div>
                 <div class="text-muted small">
                   {{ product.Length_Cm ?? 0 }} × {{ product.Width_Cm ?? 0 }} × {{ product.Height_Cm ?? 0 }}
@@ -634,6 +634,7 @@ onMounted(fetchDetails)
   inset: 0;
   z-index: 2050;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 1rem;
   background: rgba(15, 23, 42, 0.58);

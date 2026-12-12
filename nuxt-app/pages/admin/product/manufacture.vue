@@ -229,10 +229,10 @@ onMounted(async () => {
             <h6 class="fw-semibold mb-0" style="color: #10b981">Create Manufacture</h6>
             <ul class="d-flex align-items-center gap-2">
                 <li class="fw-medium">
-                    <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+                    <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
                         <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
                         Dashboard
-                    </a>
+                    </NuxtLink>
                 </li>
                 <li>-</li>
                 <li class="fw-medium">Create Manufacture</li>
@@ -335,7 +335,8 @@ onMounted(async () => {
                 </div>
 
                 <div class="card-body">
-                    <table class="table bordered-table mb-0">
+                    <div class="table-responsive" role="region" aria-label="Manufacturers" tabindex="0">
+                      <table class="table bordered-table mb-0">
                         <thead>
                             <tr>
                                 <th scope="col">
@@ -416,7 +417,8 @@ onMounted(async () => {
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
+                      </table>
+                    </div>
 
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
                         <span>

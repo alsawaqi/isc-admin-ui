@@ -677,7 +677,7 @@ const saveAll = async () => {
 
 
 
-        <div class="d-flex align-items-center justify-content-between mt-24">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-24">
           <button type="button" class="btn btn-light border" @click="goPrev"
             :disabled="active === 1 || busy">Back</button>
           <div class="d-flex gap-3">

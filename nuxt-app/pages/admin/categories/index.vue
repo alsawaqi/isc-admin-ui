@@ -315,10 +315,10 @@ const toggleSort = (column: string) => {
       <h6 class="fw-semibold mb-0" style="color: #6b8629">Category</h6>
       <ul class="d-flex align-items-center gap-2">
         <li class="fw-medium">
-          <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+          <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
             <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
             Dashboard
-          </a>
+          </NuxtLink>
         </li>
         <li>-</li>
         <li class="fw-medium">Category</li>
@@ -433,14 +433,16 @@ const toggleSort = (column: string) => {
             </div>
           </div>
           <div class="d-flex flex-wrap align-items-center gap-3">
-            <NuxtLink
-              v-if="auth.permissions.includes('import product categories')"
-              to="/admin/categories/import"
-              class="btn btn-primary d-inline-flex align-items-center gap-2 px-16 py-9 radius-8"
-            >
-              <iconify-icon icon="solar:file-download-outline" class="text-lg"></iconify-icon>
-              Import hierarchy
-            </NuxtLink>
+            <ClientOnly>
+              <NuxtLink
+                v-if="auth.permissions.includes('import product categories')"
+                to="/admin/categories/import"
+                class="btn btn-primary d-inline-flex align-items-center gap-2 px-16 py-9 radius-8"
+              >
+                <iconify-icon icon="solar:file-download-outline" class="text-lg"></iconify-icon>
+                Import hierarchy
+              </NuxtLink>
+            </ClientOnly>
           </div>
         </div>
         <div class="card-body">
@@ -453,7 +455,8 @@ const toggleSort = (column: string) => {
           </div>
 
 
-          <table class="table bordered-table mb-0" v-else>
+          <div v-else class="table-responsive" role="region" aria-label="Categories" tabindex="0">
+            <table class="table bordered-table mb-0">
             <thead>
               <tr>
                 <th scope="col">
@@ -514,7 +517,8 @@ const toggleSort = (column: string) => {
                 </td>
               </tr>
             </tbody>
-          </table>
+            </table>
+          </div>
 
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
             <span>

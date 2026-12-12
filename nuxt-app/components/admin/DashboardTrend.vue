@@ -97,6 +97,8 @@ h2 { font-size: 19px !important; line-height: 1.3 !important; color: var(--admin
 .trend-caption, summary, .empty-chart { font-size: 13px; color: var(--admin-muted); margin: 6px 0 0; }
 .trend-caption strong { color: var(--admin-text); font-weight: 600; }
 .plot { margin: -8px -3px -8px -8px; }
+/* Keep the plot within its column while the chart redraws on resize. */
+.plot :deep(.apexcharts-canvas), .plot :deep(.apexcharts-svg) { max-width: 100%; }
 .plot :deep(.apexcharts-tooltip) { color: #18273e; }
 .empty-chart { min-height: 180px; display: grid; place-items: center; }
 summary { display: flex; align-items: center; gap: 3px; list-style: none; cursor: pointer; width: fit-content; }

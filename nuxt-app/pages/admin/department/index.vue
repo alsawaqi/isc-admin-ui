@@ -198,10 +198,10 @@ onMounted(async () => {
       <h6 class="fw-semibold mb-0" style="color: #6b8629">Contact Department</h6>
       <ul class="d-flex align-items-center gap-2">
         <li class="fw-medium">
-          <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+          <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
             <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
             Dashboard
-          </a>
+          </NuxtLink>
         </li>
         <li>-</li>
         <li class="fw-medium">Contact Department</li>
@@ -325,7 +325,8 @@ onMounted(async () => {
             <span class="sr-only">Loading...</span>
           </div>
 
-          <table class="table bordered-table mb-0" v-else>
+          <div v-else class="table-responsive" role="region" aria-label="Departments" tabindex="0">
+            <table class="table bordered-table mb-0">
             <thead>
               <tr>
                 <th scope="col">
@@ -381,7 +382,8 @@ onMounted(async () => {
                 </td>
               </tr>
             </tbody>
-          </table>
+            </table>
+          </div>
 
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
             <span>
@@ -441,8 +443,7 @@ onMounted(async () => {
       style="background: rgba(0,0,0,0.5); z-index:1050;"
     >
       <div
-        class="bg-white radius-12 shadow p-24"
-        style="min-width: 320px; max-width: 480px; width: 100%; position: relative;"
+        class="bg-white radius-12 shadow p-24 record-editor" style="max-width: 480px; width: 100%; position: relative;"
       >
         <!-- Header -->
         <div class="d-flex justify-content-between align-items-start mb-16">

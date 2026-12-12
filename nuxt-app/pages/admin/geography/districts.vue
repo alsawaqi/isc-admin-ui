@@ -448,7 +448,8 @@ onMounted(async () => {
       </div>
 
       <div class="card-body">
-        <table class="table bordered-table mb-0">
+        <div class="table-responsive" role="region" aria-label="Districts" tabindex="0">
+          <table class="table bordered-table mb-0">
           <thead>
             <tr>
               <th>Country</th>
@@ -503,7 +504,8 @@ onMounted(async () => {
               </td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -515,8 +517,7 @@ onMounted(async () => {
         style="background:rgba(0,0,0,0.5); z-index:1050;"
       >
         <div
-          class="bg-white radius-12 shadow p-24"
-          style="min-width:320px; max-width:480px; width:100%; position:relative;"
+          class="bg-white radius-12 shadow p-24 record-editor" style="max-width:480px; width:100%; position:relative;"
         >
           <!-- header -->
           <div class="d-flex justify-content-between align-items-start mb-16">

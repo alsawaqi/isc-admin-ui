@@ -52,7 +52,7 @@ const rows = computed(() => {
       <table v-if="rows.length" class="table table-sm align-middle mb-0">
         <tbody>
           <tr v-for="row in rows" :key="row.label">
-            <td class="text-muted text-nowrap" style="width: 40%;">{{ row.label }}</td>
+            <td class="text-muted" style="width: 40%;">{{ row.label }}</td>
             <td class="fw-semibold">{{ row.value }}</td>
           </tr>
         </tbody>
@@ -86,5 +86,21 @@ const rows = computed(() => {
   border-radius: 8px;
   padding: 18px;
   box-shadow: 0 24px 80px rgba(15, 23, 42, .28);
+}
+
+.vendor-modal :is(h6, td) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 479px) {
+  .vendor-modal td {
+    display: block;
+    width: 100% !important;
+    padding: .25rem 0;
+  }
+  .vendor-modal td:first-child {
+    padding-top: .75rem;
+    border: 0;
+  }
 }
 </style>

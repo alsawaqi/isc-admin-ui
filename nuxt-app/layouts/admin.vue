@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import '~/assets/css/admin-responsive.css'
 import { useRoute } from '#imports'
 import { useAdminUI } from '~/composables/useAdminUI'
 import Aside from './inc/aside.vue'

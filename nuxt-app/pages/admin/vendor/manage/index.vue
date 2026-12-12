@@ -192,7 +192,7 @@ onMounted(getVendors)
           <span class="tw:h-4 tw:w-4 tw:animate-spin tw:rounded-full tw:border-2 tw:border-gray-300 tw:border-t-brand-500"></span> Loading…
         </div>
 
-        <div v-else class="tw:overflow-x-auto tw:custom-scrollbar">
+        <div v-else class="tw:overflow-x-auto tw:custom-scrollbar" role="region" tabindex="0" aria-label="Vendor directory">
           <table class="tw:min-w-full">
             <thead>
               <tr class="tw:border-y tw:border-gray-100">
@@ -248,7 +248,7 @@ onMounted(getVendors)
         <!-- Pagination -->
         <div class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:border-gray-100 tw:px-5 tw:py-4">
           <span class="tw:text-theme-xs tw:text-gray-500">Showing {{ pagination.from || 0 }}–{{ pagination.to || 0 }} of {{ pagination.total || 0 }}</span>
-          <div class="tw:flex tw:items-center tw:gap-1">
+          <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-1">
             <button aria-label="Previous page" class="tw:flex tw:h-9 tw:w-9 tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-gray-200 tw:text-gray-600 tw:shadow-theme-xs tw:transition tw:hover:bg-gray-50 tw:disabled:opacity-40" :disabled="table.page === 1" @click="table.page > 1 && (table.page -= 1)"><iconify-icon icon="ep:arrow-left"></iconify-icon></button>
             <button v-for="p in pagination.last_page" :key="p" @click="table.page = p"
               :class="['tw:flex tw:h-9 tw:min-w-9 tw:items-center tw:justify-center tw:rounded-lg tw:px-2 tw:text-theme-sm tw:font-medium tw:transition', p === table.page ? 'tw:bg-brand-500 tw:text-white tw:shadow-theme-xs' : 'tw:border tw:border-gray-200 tw:text-gray-600 tw:shadow-theme-xs tw:hover:bg-gray-50']">{{ p }}</button>

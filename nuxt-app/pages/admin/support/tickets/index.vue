@@ -146,7 +146,8 @@ onMounted(fetchTickets)
       <div class="card-body">
         <div v-if="rows.length === 0 && !loading" class="text-muted">No tickets found.</div>
 
-        <table v-else class="table bordered-table mb-0">
+        <div v-else class="table-responsive" tabindex="0" role="region" aria-label="Support tickets">
+        <table class="table bordered-table mb-0">
           <thead>
             <tr>
               <th>#</th>
@@ -207,9 +208,10 @@ onMounted(fetchTickets)
             </tr>
           </tbody>
         </table>
+        </div>
 
         <!-- Pager -->
-        <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-3">
           <div class="small text-muted">Total: {{ total }}</div>
           <div class="btn-group">
             <button class="btn btn-sm btn-light" :disabled="page<=1 || loading" @click="page--">Prev</button>

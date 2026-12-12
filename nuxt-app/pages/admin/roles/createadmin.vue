@@ -72,10 +72,10 @@ onMounted(async () => {
         <h6 class="fw-semibold mb-0" style="color: #6366f1">Add User</h6>
         <ul class="d-flex align-items-center gap-2">
             <li class="fw-medium">
-                <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+                <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
                     <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
                     Dashboard
-                </a> 
+                </NuxtLink>
             </li>
             <li>-</li>
             <li class="fw-medium" >Add User</li>

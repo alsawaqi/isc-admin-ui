@@ -247,10 +247,10 @@ onMounted(async () => {
             <h6 class="fw-semibold mb-0" style="color: #f97316">Create Region</h6>
             <ul class="d-flex align-items-center gap-2">
                 <li class="fw-medium">
-                    <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+                    <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
                         <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
                         Dashboard
-                    </a>
+                    </NuxtLink>
                 </li>
                 <li>-</li>
                 <li class="fw-medium">Create Region</li>
@@ -350,7 +350,8 @@ onMounted(async () => {
                 </div>
 
                 <div class="card-body">
-                    <table class="table bordered-table mb-0">
+                    <div class="table-responsive" role="region" aria-label="Regions" tabindex="0">
+                      <table class="table bordered-table mb-0">
                         <thead>
                             <tr>
                                 <th>Country</th>
@@ -400,7 +401,8 @@ onMounted(async () => {
                                 </td>
                             </tr>
                         </tbody>
-                    </table>
+                      </table>
+                    </div>
 
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
                         <span>
@@ -450,8 +452,7 @@ onMounted(async () => {
         <div v-if="showEdit"
             class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
             style="background:rgba(0,0,0,0.5); z-index:1050;">
-            <div class="bg-white radius-12 shadow p-24"
-                style="min-width:320px; max-width:480px; width:100%; position:relative;">
+            <div class="bg-white radius-12 shadow p-24 record-editor" style="max-width:480px; width:100%; position:relative;">
                 <!-- header -->
                 <div class="d-flex justify-content-between align-items-start mb-16">
                     <div>

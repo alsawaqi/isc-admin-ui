@@ -634,7 +634,7 @@
         </div>
 
         <div class="row g-3 mb-24">
-          <div class="col-md-3">
+          <div class="col-sm-6 col-xl-3">
             <div class="vendor-stat-card">
               <span class="vendor-stat-icon bg-primary-50 text-primary-600">
                 <iconify-icon icon="solar:shop-linear" />
@@ -645,7 +645,7 @@
               </div>
             </div>
           </div>
-          <div class="col-md-3">
+          <div class="col-sm-6 col-xl-3">
             <div class="vendor-stat-card">
               <span class="vendor-stat-icon bg-success-50 text-success-600">
                 <iconify-icon icon="solar:check-circle-linear" />
@@ -656,7 +656,7 @@
               </div>
             </div>
           </div>
-          <div class="col-md-3">
+          <div class="col-sm-6 col-xl-3">
             <div class="vendor-stat-card">
               <span class="vendor-stat-icon bg-warning-50 text-warning-600">
                 <iconify-icon icon="solar:clock-circle-linear" />
@@ -667,7 +667,7 @@
               </div>
             </div>
           </div>
-          <div class="col-md-3">
+          <div class="col-sm-6 col-xl-3">
             <div class="vendor-stat-card">
               <span class="vendor-stat-icon bg-danger-50 text-danger-600">
                 <iconify-icon icon="solar:shield-warning-linear" />
@@ -681,7 +681,7 @@
         </div>
 
         <div class="card h-100 p-0 radius-12 overflow-hidden mb-24 vendor-form-card">
-          <div class="card-header bg-white d-flex align-items-center justify-content-between gap-3">
+          <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
               <div class="fw-semibold">Create Vendor</div>
               <div class="text-muted small">Company profile, compliance IDs, address, and access status.</div>
@@ -846,7 +846,7 @@
                 </div>
               </div>
 
-              <div class="d-flex align-items-center justify-content-center gap-3 mt-24">
+              <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mt-24">
                 <button type="reset"
                   class="border border-danger-600 bg-hover-danger-200 text-danger-600 text-md px-40 py-11 radius-8"
                   @click="
@@ -908,7 +908,8 @@
                 <span class="sr-only">Loading...</span>
               </div>
 
-              <table class="table bordered-table mb-0" v-else>
+              <div v-else class="table-responsive" tabindex="0" role="region" aria-label="Vendors">
+              <table class="table bordered-table mb-0">
                 <thead>
                   <tr>
                     <th>S.L</th>
@@ -982,6 +983,7 @@
                   </tr>
                 </tbody>
               </table>
+              </div>
 
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
                 <span>
@@ -1022,7 +1024,7 @@
       <transition name="fade-scale" appear>
         <div v-if="showEdit" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
           style="background: rgba(0,0,0,0.5); z-index:1050;">
-          <div class="bg-white radius-12 shadow p-24" style="min-width: 320px; max-width: 760px; width: 100%; position: relative;">
+          <div class="bg-white radius-12 shadow p-24" style="max-width: 760px; width: calc(100% - 2rem); max-height: 90vh; max-height: 90dvh; overflow-y: auto; overflow-wrap: anywhere; position: relative;">
             <div class="d-flex justify-content-between align-items-start mb-16">
               <div>
                 <h5 class="fw-semibold mb-4">Edit Vendor</h5>
@@ -1222,7 +1224,7 @@
               </div>
             </div>
 
-            <div class="d-flex justify-content-end gap-2 mt-24">
+            <div class="d-flex flex-wrap justify-content-end gap-2 mt-24">
               <button type="button" class="btn btn-outline-secondary" @click="closeEdit">Cancel</button>
               <button type="button" class="btn btn-primary" :disabled="savingEdit" @click="saveEdit">
                 <span v-if="savingEdit" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
@@ -1252,6 +1254,7 @@
     }
 
     .vendor-stat-card {
+      overflow-wrap: anywhere;
       height: 100%;
       display: flex;
       align-items: center;

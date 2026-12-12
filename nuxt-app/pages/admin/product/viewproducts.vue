@@ -443,9 +443,9 @@ onMounted(async () => {
 
             <div class="modal-body">
               <div v-for="(spec, index) in productSpecs" :key="spec.product_specification_description_id"
-                class="row mb-3 align-items-center">
-                <label class="form-label mb-0 col-3">{{ spec.Product_Specification_Description_Name }}</label>
-                <div class="col-9">
+                class="row gy-2 mb-3 align-items-center">
+                <label class="form-label mb-0 col-12 col-md-4 text-break">{{ spec.Product_Specification_Description_Name }}</label>
+                <div class="col-12 col-md-8">
 
 
 
@@ -541,7 +541,7 @@ onMounted(async () => {
 
               <!-- Existing images -->
               <div class="col-lg-8">
-                <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
                   <label class="form-label fw-semibold mb-0">Existing Images</label>
                   <button class="btn btn-sm btn-outline-secondary" :disabled="imagesBusy" @click="fetchImages">
                     Refresh
@@ -605,7 +605,8 @@ onMounted(async () => {
               <button type="button" class="btn-close" @click="showSummaryModal = false"></button>
             </div>
             <div class="modal-body">
-              <table class="table table-sm">
+              <div class="table-responsive" role="region" aria-label="Specification update summary" tabindex="0">
+                <table class="table table-sm">
                 <thead>
                   <tr>
                     <th>#</th>
@@ -640,7 +641,8 @@ onMounted(async () => {
                     </td>
                   </tr>
                 </tbody>
-              </table>
+                </table>
+              </div>
             </div>
             <div class="modal-footer">
               <button class="btn btn-primary" @click="showSummaryModal = false">OK</button>

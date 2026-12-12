@@ -267,7 +267,7 @@ onMounted(fetchVendorProducts)
             </div>
           </div>
 
-          <div class="d-flex gap-2 align-items-center">
+          <div class="d-flex flex-wrap gap-2 align-items-center">
             <button
               class="btn btn-sm btn-success"
               :disabled="selectedIds.length === 0 || bulkBusy"
@@ -464,7 +464,7 @@ onMounted(fetchVendorProducts)
           </div>
         </div>
 
-        <div class="d-flex justify-content-end gap-2">
+        <div class="d-flex flex-wrap justify-content-end gap-2">
           <button class="btn btn-light" @click="showBulkApprove = false" :disabled="bulkBusy">Cancel</button>
           <button class="btn btn-success" @click="bulkApprove" :disabled="bulkBusy">
             {{ bulkBusy ? 'Approving...' : `Approve ${selectedIds.length} product(s)` }}
@@ -489,6 +489,8 @@ onMounted(fetchVendorProducts)
 
 .modal-cardx {
   width: min(520px, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 24px 80px rgba(15, 23, 42, 0.22);

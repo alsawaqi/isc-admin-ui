@@ -289,7 +289,7 @@ onMounted(async () => {
         <!-- Destination controls -->
         <div class="col-sm-12 mb-8">
           <label class="form-label text-sm">Destination Controls</label>
-          <div class="d-flex gap-4">
+          <div class="d-flex flex-wrap gap-3">
             <div class="form-check">
               <input type="checkbox" v-model="r.Shippers_Destination_Rate_Applicable" :id="'a-' + i"
                 class="form-check-input" />

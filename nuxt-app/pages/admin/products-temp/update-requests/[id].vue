@@ -522,7 +522,7 @@ onMounted(fetchDetail)
         class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
         style="background: rgba(15, 23, 42, 0.55); z-index: 2050;"
       >
-        <div class="bg-white radius-12 shadow-lg p-24" style="width: min(520px, calc(100vw - 2rem));">
+        <div class="bg-white radius-12 shadow-lg p-24" style="width: min(520px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto;">
           <div class="d-flex align-items-start justify-content-between gap-3 mb-16">
             <div>
               <h6 class="fw-semibold mb-1">Reject Product Update</h6>
@@ -539,7 +539,7 @@ onMounted(fetchDetail)
             placeholder="Explain why this product update cannot be accepted..."
           />
 
-          <div class="d-flex justify-content-end gap-2 mt-16">
+          <div class="d-flex flex-wrap justify-content-end gap-2 mt-16">
             <button class="btn btn-outline-secondary" :disabled="actionBusy" @click="showReject = false">
               Cancel
             </button>

@@ -464,10 +464,10 @@ onMounted(async () => {
       <h6 class="fw-semibold mb-0" style="color:#ef4444">Product Requests (Vendors)</h6>
       <ul class="d-flex align-items-center gap-2">
         <li class="fw-medium">
-          <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+          <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
             <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg" />
             Dashboard
-          </a>
+          </NuxtLink>
         </li>
         <li>-</li>
         <li class="fw-medium">Vendor Requests</li>
@@ -831,7 +831,7 @@ onMounted(async () => {
         class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
         style="background: rgba(15, 23, 42, 0.55); z-index: 2050;"
       >
-        <div class="bg-white radius-12 shadow-lg p-24" style="width: min(520px, calc(100vw - 2rem));">
+        <div class="bg-white radius-12 shadow-lg p-24" style="width: min(520px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto;">
           <div class="d-flex align-items-start justify-content-between gap-3 mb-16">
             <div>
               <h6 class="fw-semibold mb-1">Reject Update Request</h6>
@@ -848,7 +848,7 @@ onMounted(async () => {
             placeholder="Explain why this product update cannot be accepted..."
           />
 
-          <div class="d-flex justify-content-end gap-2 mt-16">
+          <div class="d-flex flex-wrap justify-content-end gap-2 mt-16">
             <button class="btn btn-outline-secondary" :disabled="updateActionBusy" @click="showUpdateReject = false">
               Cancel
             </button>
@@ -975,7 +975,7 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div class="d-flex justify-content-end gap-2 mt-16 pt-16 border-top">
+          <div class="d-flex flex-wrap justify-content-end gap-2 mt-16 pt-16 border-top">
             <button class="btn btn-outline-secondary" :disabled="updateActionBusy" @click="closeChangesModal">
               Close
             </button>

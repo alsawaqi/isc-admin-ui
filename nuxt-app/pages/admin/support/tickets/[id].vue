@@ -102,10 +102,10 @@ onMounted(fetchTicket)
 </script>
 
 <template>
-  <div class="dashboard-main-body">
+  <div class="dashboard-main-body ticket-page">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
       <h6 class="fw-semibold mb-0" style="color:#ef4444">Ticket Details</h6>
-      <ul class="d-flex align-items-center gap-2">
+      <ul class="d-flex flex-wrap align-items-center gap-2">
         <li class="fw-medium">
           <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
             <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
@@ -129,7 +129,7 @@ onMounted(fetchTicket)
        <!-- Left: thread -->
 <div class="col-lg-8">
   <div class="card h-100 d-flex">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
       <div>
         <div class="fw-semibold">{{ ticket.subject }}</div>
         <div class="small text-muted">
@@ -160,7 +160,7 @@ onMounted(fetchTicket)
              class="mb-3 d-flex"
              :class="m.sender_type === 'support' ? 'justify-content-end' : 'justify-content-start'">
 
-          <div class="d-flex align-items-end gap-2"
+          <div class="chat-message d-flex align-items-end gap-2"
                :class="m.sender_type === 'support' ? 'flex-row-reverse' : ''">
 
             <!-- avatar -->
@@ -192,7 +192,7 @@ onMounted(fetchTicket)
       <div class="d-flex flex-column gap-2">
         <textarea v-model="replyBody" class="form-control" rows="3" placeholder="Type your message…"></textarea>
 
-        <div class="d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
           <div class="d-flex align-items-center gap-2">
             <span class="small text-muted">Set status:</span>
             <select v-model="newStatus" class="form-select form-select-sm w-auto">
@@ -218,7 +218,7 @@ onMounted(fetchTicket)
         <div class="card">
           <div class="card-header fw-semibold">Ticket Info</div>
           <div class="card-body">
-            <table class="table table-sm mb-0">
+            <table class="ticket-info table table-sm mb-0">
               <tbody>
                 <tr><th class="w-25">Reference</th><td class="text-monospace">{{ ticket.reference }}</td></tr>
                 <tr><th>Type</th><td class="text-capitalize">{{ ticket.type }}</td></tr>
@@ -246,3 +246,13 @@ onMounted(fetchTicket)
     </div>
   </div>
 </template>
+
+<style scoped>
+.ticket-page { overflow-wrap: anywhere; }
+.chat-window { max-height: 55vh; max-height: 55dvh; overflow-y: auto; }
+.chat-message { max-width: min(100%, 42rem); min-width: 0; }
+.chat-avatar { flex: none; width: 2rem; height: 2rem; }
+.chat-bubble { min-width: 0; }
+.chat-text pre { overflow-wrap: anywhere; font-family: inherit; }
+.ticket-info :is(th, td) { white-space: normal; }
+</style>

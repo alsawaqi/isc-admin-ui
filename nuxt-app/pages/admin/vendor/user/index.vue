@@ -525,7 +525,7 @@ onMounted(async () => {
           </div>
 
           <!-- Actions -->
-          <div class="d-flex align-items-center justify-content-center gap-3 mt-24">
+          <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mt-24">
             <button
               type="button"
               class="border border-danger-600 bg-hover-danger-200 text-danger-600 text-md px-40 py-11 radius-8"
@@ -612,7 +612,8 @@ onMounted(async () => {
             <span class="sr-only">Loading...</span>
           </div>
 
-          <table class="table bordered-table mb-0" v-else>
+          <div v-else class="table-responsive" tabindex="0" role="region" aria-label="Vendor users">
+          <table class="table bordered-table mb-0">
             <thead>
               <tr>
                 <th scope="col">S.L</th>
@@ -718,6 +719,7 @@ onMounted(async () => {
               </tr>
             </tbody>
           </table>
+          </div>
 
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
             <span>
@@ -869,7 +871,7 @@ onMounted(async () => {
           </div>
 
           <!-- Footer -->
-          <div class="d-flex align-items-center justify-content-end gap-2 mt-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-3">
             <button type="button" class="btn btn-outline-secondary" @click="closeEdit">
               Cancel
             </button>
@@ -972,7 +974,7 @@ onMounted(async () => {
         </div>
 
         <!-- Footer -->
-        <div class="d-flex align-items-center justify-content-end gap-2 mt-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-3">
           <button type="button" class="btn btn-outline-secondary" @click="closeReset">
             Cancel
           </button>
@@ -1006,6 +1008,7 @@ onMounted(async () => {
 .modal-card {
   width: min(640px, 92vw);
   max-height: 90vh;
+  max-height: 90dvh;
   overflow: auto;
   background: #fff;
   border-radius: 12px;

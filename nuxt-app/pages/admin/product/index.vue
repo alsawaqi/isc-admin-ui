@@ -680,11 +680,11 @@ onMounted(async () => {
 
                 <!-- Manufacturer Barcodes -->
                 <div class="col-12 col-md-6">
-                  <label class="form-label fw-semibold d-flex justify-content-between align-items-center">
+                  <label class="form-label fw-semibold d-flex flex-wrap gap-1 justify-content-between align-items-center">
                     <span>Manufacturer Barcodes</span>
                     <small class="text-muted">({{ barcodes.length }} total)</small>
                   </label>
-                  <div class="d-flex align-items-center gap-3">
+                  <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
                     <input type="text" v-model="barcodes[0]" class="form-control" placeholder="Enter Barcode" />
                     <button type="button" class="btn btn-outline-primary" @click="showBarcodeModal = true">
                       Manage
@@ -951,7 +951,7 @@ onMounted(async () => {
 
 
 
-          <div class="card-footer d-flex justify-content-between">
+          <div class="card-footer d-flex flex-column flex-sm-row flex-wrap gap-2 justify-content-between">
             <button class="btn btn-secondary border border-primary-600 text-md px-24 py-12 radius-8" @click="prevStep()"
               :disabled="steps === 1" v-if="steps !== 4">Previous</button>
 

@@ -466,7 +466,8 @@ onMounted(async () => {
           </div>
 
 
-          <table class="table bordered-table mb-0" v-else>
+          <div v-else class="table-responsive" role="region" aria-label="Locations" tabindex="0">
+            <table class="table bordered-table mb-0">
             <thead>
               <tr>
                 <th scope="col">
@@ -522,7 +523,8 @@ onMounted(async () => {
 
 
             </tbody>
-          </table>
+            </table>
+          </div>
 
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-24">
             <span>

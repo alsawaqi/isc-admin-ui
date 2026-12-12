@@ -276,10 +276,10 @@ onMounted(async () => {
       <h6 class="fw-semibold mb-0" style="color: #4345e3">View Product Features/Specifications</h6>
       <ul class="d-flex align-items-center gap-2">
         <li class="fw-medium">
-          <a href="index.php" class="d-flex align-items-center gap-1 hover-text-primary">
+          <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
             <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
             Dashboard
-          </a>
+          </NuxtLink>
         </li>
         <li>-</li>
         <li class="fw-medium">View Product Features/Specifications</li>
@@ -345,7 +345,7 @@ onMounted(async () => {
           >
             <h5 class="col-sm-12 mb-3">Feature Description {{ index + 1 }}</h5>
 
-            <div class="col-sm-4">
+            <div class="col-12 col-md-7 col-xxl-3">
               <input
                 class="form-control"
                 v-model="h.name"
@@ -353,7 +353,7 @@ onMounted(async () => {
               />
             </div>
 
-            <div class="col-sm-3">
+            <div class="col-12 col-md-5 col-xxl-2">
               <select class="form-select" v-model="h.input_type">
                 <option value="text">Text</option>
                 <option value="number">Number</option>
@@ -363,14 +363,14 @@ onMounted(async () => {
               </select>
             </div>
 
-            <div class="col-sm-2">
+            <div class="col-12 col-md-4 col-xxl-2">
               <div class="form-check">
                 <input class="form-check-input" type="checkbox" v-model="h.is_required" :id="`req-${index}`">
                 <label class="form-check-label" :for="`req-${index}`">Required</label>
               </div>
             </div>
 
-            <div class="col-sm-2">
+            <div class="col-12 col-md-4 col-xxl-3">
               <div class="form-check">
                 <input class="form-check-input" type="checkbox" v-model="h.show_in_filters" :id="`filters-${index}`">
                 <label class="form-check-label" :for="`filters-${index}`">Show in filters</label>
@@ -381,7 +381,7 @@ onMounted(async () => {
                     </div>
             </div>
 
-            <div class="col-sm-2">
+            <div class="col-12 col-md-4 col-xxl-2">
               <input class="form-control" type="number" v-model.number="h.sort_order" placeholder="Sort order" />
             </div>
 
@@ -394,7 +394,7 @@ onMounted(async () => {
     v-for="(val, vi) in h.values"
     :key="val.id ?? `${index}-${vi}`"
     class="input-group input-group-sm"
-    style="width:auto; max-width: 260px;"
+    style="width: min(100%, 260px);"
   >
     <input
       type="text"
@@ -404,7 +404,6 @@ onMounted(async () => {
       @blur="commitValueEdit(index, vi)"
       @keydown="onValueKeydown($event, index, vi)"
       :placeholder="`Value ${vi + 1}`"
-      style="min-width: 120px;"
     />
     <button
       class="btn btn-outline-secondary btn-sm"

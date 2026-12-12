@@ -782,7 +782,7 @@ onBeforeUnmount(() => {
                 <p class="text-muted small mb-0">Filter products by category, select them across pages, then apply one discount to all of them.</p>
               </div>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
               <span class="selected-chip">
                 Selected: {{ selectedIds.size }}
               </span>
@@ -1062,7 +1062,7 @@ onBeforeUnmount(() => {
 
 .picker-filter-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(160px, 1fr)) minmax(200px, 1.2fr) minmax(120px, 150px);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.2fr) minmax(120px, 150px);
   gap: 0.75rem;
   align-items: end;
 }
@@ -1175,7 +1175,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 1199px) {
   .builder-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .picker-filter-grid {
@@ -1187,7 +1187,7 @@ onBeforeUnmount(() => {
   .picker-filter-grid,
   .discount-value-grid,
   .list-filter-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
