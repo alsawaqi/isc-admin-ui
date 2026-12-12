@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { definePageMeta, useNuxtApp } from '#imports';
 import { useFlashStore } from '~/stores/flashs'
+import { apiErrorMessage } from '~/utils/apiError.js'
 const flash = useFlashStore()
 definePageMeta({
   layout: 'admin',
@@ -336,7 +337,7 @@ const handleSubmit = async () => {
     flash.success('Sub-subcategory created successfully')
 
   } catch (error: any) {
-    flash.error('Failed to create sub-subcategory: ' + error.message)
+    flash.error(apiErrorMessage(error))
   } finally {
     await fetchFullTree();
 

@@ -2,6 +2,7 @@
 import { definePageMeta, useNuxtApp } from '#imports'
 import { ref, onMounted, reactive, watch } from 'vue'
 import { useFlashStore } from '~/stores/flashs'
+import { apiErrorMessage } from '~/utils/apiError.js'
 const flash = useFlashStore()
 
 definePageMeta({
@@ -161,10 +162,7 @@ const submit = async (e: Event) => {
     removeImage()
     await getProductBrands()
   } catch (error: any) {
-    flash.error(
-      'Failed to create product brand: ' +
-      (error?.response?.data?.message || error?.message || 'Unknown error')
-    )
+    flash.error(apiErrorMessage(error))
   } finally {
     isSubmit.value = false
   }

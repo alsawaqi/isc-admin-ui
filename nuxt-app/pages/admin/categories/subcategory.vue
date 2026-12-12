@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { definePageMeta,useNuxtApp } from '#imports';
 import { useFlashStore } from '~/stores/flashs'
+import { apiErrorMessage } from '~/utils/apiError.js'
 
 definePageMeta({
   layout: 'admin',
@@ -202,7 +203,7 @@ const createSubDepartment = async (e: Event) => {
     flash.success('Subcategory created successfully')
 
   } catch (error: any) {
-    flash.error('Failed to create subcategory: ' + error.message)
+    flash.error(apiErrorMessage(error))
   } finally {
     await getsubDepartments()
     isSubmit.value = false
