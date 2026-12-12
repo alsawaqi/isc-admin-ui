@@ -44,7 +44,7 @@
     max-height: none;
     height: auto;
   }
-  .order-workspace .order-records,
+  .order-workspace table.order-records,
   .order-workspace .order-records > tbody {
     display: block;
     width: 100%;

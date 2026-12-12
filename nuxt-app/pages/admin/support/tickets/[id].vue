@@ -121,12 +121,11 @@ onMounted(fetchTicket)
       </ul>
     </div>
 
-    <div v-if="loading" class="card"><div class="card-body">Loading…</div></div>
+    <div v-if="loading && !ticket" class="card"><div class="card-body">Loading…</div></div>
     <div v-else-if="!ticket" class="card"><div class="card-body text-danger">Ticket not found.</div></div>
 
-    <div v-else class="row g-3">
-      <!-- Left: thread -->
-       <!-- Left: thread -->
+    <div v-else class="row g-3" :aria-busy="loading" :inert="loading">
+      <!-- Keep the thread mounted while refreshing a status so its scroll position survives. -->
 <div class="col-lg-8">
   <div class="card h-100 d-flex">
     <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
