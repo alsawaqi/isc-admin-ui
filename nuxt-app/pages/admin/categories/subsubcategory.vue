@@ -51,7 +51,6 @@ const previewUrl = ref<string | null>(null);
 const subDepartments = ref<SubDepartment[]>([]);
 
 const isSubmit = ref<boolean>(false);
-const isLoading = ref<boolean>(false);
 
 
 const name = ref<string>('');
@@ -130,23 +129,6 @@ const removeEditImage = () => {
 
 
 
-const getDepartments = async () => {
-  isLoading.value = true;
-  try {
-    const res = await $axios.get('/api/productdepartment');
-    departments.value = res.data;
-    console.log('Departments:', res.data);
-  } catch (error) {
-    console.error('Failed to load departments:', error);
-  } finally {
-    isLoading.value = false;
-  }
-
-
-
-};
-
-
 const fetchSubDepartments = async () => {
   if (!selectedDepartmentId.value) return;
 
@@ -164,7 +146,6 @@ const fetchFullTree = async () => {
   try {
     const res = await $axios.get('/api/full-product-department-tree')
     departments.value = res.data
-    console.log('Full tree:', res.data)
   } catch (err) {
     console.error('Failed to fetch department tree:', err)
   }
@@ -368,16 +349,8 @@ const deleteSubSubDepartment = async (id: number) => {
 
 
 
-onMounted(async () => {
-
-  await getDepartments();
-
-  await fetchFullTree();
-
-
-});
-
-
+// Only the hierarchy endpoint includes the nested rows needed for the initial render.
+onMounted(fetchFullTree)
 
 </script>
 <template>
