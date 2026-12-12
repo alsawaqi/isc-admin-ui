@@ -184,6 +184,10 @@ test('seller status and confirmation distinguish two offers for one product', ()
   assert.equal(productIdentity(item), 'Motor (M01)')
   const first = { ...item, Vendor_Offer_Id: 12, Offer_Is_Active: false, vendor: { Trade_Name: 'North' } }
   const second = { ...item, Vendor_Offer_Id: 15, Offer_Is_Active: true, vendor: { Trade_Name: 'South' } }
+  assert.equal(isActive({ ...item, Is_Active: 'true' }), true)
+  assert.equal(isActive({ ...item, Is_Active: 'false' }), false)
+  assert.equal(isActive({ ...first, Offer_Is_Active: 'true' }), true)
+  assert.equal(isActive({ ...first, Offer_Is_Active: '0' }), false)
   assert.equal(isActive(first), false)
   assert.equal(isActive(second), true)
   assert.equal(productIdentity(first, true), 'Motor (M01) · North · Offer #12')

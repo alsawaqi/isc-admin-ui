@@ -80,24 +80,36 @@ const imageFiles = ref<File[]>([])
 const imagePreviews = ref<string[]>([])
 const imagesBusy = ref(false)
 
+// A second selection may complete before the first request. Never show one
+// product's editor data under another product's save or delete controls.
+let editorRequest = 0
+let imageRequest = 0
 const fetchImages = async () => {
-  if (!currentImageProductId.value) return
-  const res = await $axios.get(`/api/product-images/${currentImageProductId.value}`)
-  productImages.value = res.data
+  const productId = currentImageProductId.value
+  if (!productId) return
+  const request = ++imageRequest
+  const res = await $axios.get(`/api/product-images/${productId}`)
+  if (request === imageRequest && currentImageProductId.value === productId) {
+    productImages.value = res.data
+  }
 }
 
 const openImagesModal = async (productId: number) => {
+  const request = ++editorRequest
+  productImages.value = []
   currentImageProductId.value = productId
   showImagesModal.value = true
   try {
     await fetchImages()
-  } catch (err) {
-    console.error('Failed to fetch product images', err)
+  } catch {
+    if (request !== editorRequest) return
     flash.error('Failed to load images')
   }
 }
 
 const closeImagesModal = () => {
+  editorRequest++
+  imageRequest++
   showImagesModal.value = false
   currentImageProductId.value = null
   imageFiles.value = []
@@ -136,8 +148,7 @@ const uploadImages = async () => {
     imagePreviews.value = []
 
     await fetchImages()
-  } catch (err) {
-    console.error(err)
+  } catch {
     flash.error('Upload failed')
   } finally {
     imagesBusy.value = false
@@ -159,8 +170,7 @@ const deleteImage = async (imageId: number) => {
     await $axios.delete(`/api/product-images/${imageId}`)
     flash.success('Image deleted')
     await fetchImages()
-  } catch (err) {
-    console.error(err)
+  } catch {
     flash.error('Delete failed')
   } finally {
     imagesBusy.value = false
@@ -206,20 +216,21 @@ const submit = async () => {
     emit('uploaded')
     emit('close')
      flash.success('Images uploaded successfully!')
-  } catch (err) {
+  } catch {
      flash
   }
 }
 
 const openBarcodeModal = async (productId: number) => {
-  currentBarcodeProductId.value = productId
+  const request = ++editorRequest
   try {
     const res = await $axios.get(`/api/productmaster/${productId}/barcodes`)
+    if (request !== editorRequest) return
+    currentBarcodeProductId.value = productId
     productBarcodes.value = res.data.length ? res.data : ['']
     showBarcodeModal.value = true
-  } catch (err) {
-    console.error('Failed to fetch barcodes:', err)
-    alert('Failed to load barcodes')
+  } catch {
+    if (request === editorRequest) flash.error('Failed to load barcodes')
   }
 }
 
@@ -247,14 +258,15 @@ const saveBarcodes = async () => {
     } else {
       flash.error('An error occurred while saving barcodes.')
     }
-    console.error('Barcode saving error:', err)
   }
 }
 
 
 const openSpecModal = async (productId: number, valueId?: number) => {
+  const request = ++editorRequest
   try {
     const res = await $axios.get(`/api/product-specifications/${productId}`)
+    if (request !== editorRequest) return
     const rows = valueId
       ? res.data.filter((s: any) => Number(s.product_specification_value_id) === valueId)
       : res.data
@@ -289,22 +301,10 @@ const openSpecModal = async (productId: number, valueId?: number) => {
       }
     })
 
-
-
-
-    // Debug: confirm types/values
-    console.table(productSpecs.value.map(x => ({
-      descId: x.product_specification_description_id,
-      selected: x.product_specification_value_id,
-      selectedType: typeof x.product_specification_value_id,
-      optionIds: x.options.map(o => o.id).join(','),
-      optionIdTypes: Array.from(new Set(x.options.map(o => typeof o.id))).join(',')
-    })))
-
     await nextTick()
     showSpecModal.value = true
-  } catch (err) {
-    console.error('Failed to fetch product specs', err)
+  } catch {
+    if (request !== editorRequest) return
     flash.error('Could not open the product specifications. Reload the page to try again.')
   }
 }
@@ -328,8 +328,6 @@ const saveSpecifications = async () => {
     return
   }
 
-  // DEBUG: sanity check
-  console.table(specsPayload)
 
   try {
     const { data } = await $axios.post('/api/product-specifications-update', {
@@ -350,7 +348,7 @@ const saveSpecifications = async () => {
     showSpecModal.value = false
     showSummaryModal.value = true
       flash.success('Specifications saved successfully!')
-  } catch (err) {
+  } catch {
     
     flash.error('Failed to save specifications.')
   }
@@ -482,7 +480,7 @@ onMounted(async () => {
         <div class="modal-dialog">
           <div class="modal-content">
             <div class="modal-header">
-              <h5 class="modal-title">Manage Barcodes</h5>
+              <h5 class="modal-title">Manage Barcodes · Product #{{ currentBarcodeProductId }}</h5>
               <button type="button" class="btn-close" @click="showBarcodeModal = false"></button>
             </div>
             <div class="modal-body">
@@ -514,7 +512,7 @@ onMounted(async () => {
         <div class="modal-content">
 
           <div class="modal-header">
-            <h5 class="modal-title">Manage Product Images</h5>
+            <h5 class="modal-title">Manage Product Images · Product #{{ currentImageProductId }}</h5>
             <button type="button" class="btn-close" @click="closeImagesModal"></button>
           </div>
 

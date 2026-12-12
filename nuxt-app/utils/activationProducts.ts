@@ -53,7 +53,7 @@ export function productIdentity(product: ActivationProduct, vendor = false) {
 
 export function isActive(product: ActivationProduct) {
   const flag = product.Vendor_Offer_Id ? product.Offer_Is_Active ?? product.Is_Active : product.Is_Active
-  return flag == null || Number(flag) === 1
+  return flag == null || Number(flag) === 1 || flag === 'true'
 }
 
 export function pageNumbers(page: number, last: number) {

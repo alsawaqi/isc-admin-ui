@@ -52,7 +52,7 @@ function clearFilters() {
   table.productDepartmentId = ''
   table.productSubDepartmentId = ''
   table.productSubSubDepartmentId = ''
-  table.product-search = ''
+  table.search = ''
   table.page = 1
 }
 
@@ -291,7 +291,7 @@ input, select, button, .actions a {
   border-radius: 8px;
 }
 input, select { width: 100%; min-width: 0; font-weight: 400; }
-select { height: 40px; padding-inline-end: 6px; appearance: auto; }
+select { height: 40px; padding-block: 9px; padding-inline-end: 6px; line-height: 20px; appearance: auto; }
 .toolbar select { width: auto; }
 .product-search input { padding-inline-start: 42px; }
 select:disabled { background: var(--soft); color: var(--muted); opacity: .7; }

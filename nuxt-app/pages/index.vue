@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { definePageMeta, useHead, useNuxtApp } from '#imports'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { isAxiosError } from 'axios'
 import { useAuth } from '~/stores/auth'
 import { useFlashStore } from '~/stores/flashs'
@@ -20,24 +20,31 @@ const showHelp = ref(false)
 const loading = ref(false)
 const error = ref('')
 
+let disposed = false
+onBeforeUnmount(() => { disposed = true })
+
 async function login() {
   if (loading.value) return
   loading.value = true
   error.value = ''
   showPassword.value = false
+  let issuedToken: string | undefined
   try {
     const { data } = await $axios.post('/api/login', {
       email: email.value.trim(),
       password: password.value,
     })
-    if (!data?.user || !data.token) throw new Error('Incomplete login')
+    if (disposed) return
+    if (!data?.user || typeof data.token !== 'string' || !data.token) throw new Error('Incomplete login')
+    issuedToken = data.token
     auth.setAuth(data.user, data.token, remember.value)
     if (!auth.permissions.length) await auth.fetchUser()
 
+    if (disposed || auth.token !== issuedToken) return
     password.value = ''
     flash.showWelcome(data.user.User_Name, getAdminLandingPath(auth.permissions), 900)
   } catch (cause) {
-    auth.logout()
+    if (issuedToken && auth.token === issuedToken) auth.logout()
     loading.value = false
     const status = isAxiosError(cause) ? cause.response?.status : undefined
     if (status === 401 || status === 422) {
