@@ -234,3 +234,24 @@ test('Android keeps the inbox without requesting unsupported foreground notifica
   await requests[0].reply(order('new'))
   assert.equal(inbox.unread.value, 1)
 })
+
+test('an interrupted receipt refreshes before retrying and does not mark again after dismissal', async t => {
+  const { inbox, open, requests } = setup(t)
+  inbox.openInbox()
+  await requests[0].reply(order('displayed'))
+  document.hidden = true
+  fire(document, 'visibilitychange')
+  assert.equal(requests[1].config.signal.aborted, true)
+  document.hidden = false
+  fire(document, 'visibilitychange')
+  await requests[2].reply(order('displayed'))
+  assert.deepEqual(requests[3]?.body, { ids: ['displayed'] })
+  document.hidden = true
+  fire(document, 'visibilitychange')
+  open.value = false
+  document.hidden = false
+  fire(document, 'visibilitychange')
+  await requests[4].reply(order('displayed'))
+  assert.equal(requests.length, 5)
+  assert.equal(inbox.unread.value, 1)
+})

@@ -138,9 +138,13 @@ export function useAdminNotifications(
   let current: AbortController | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let markOnOpen = false
+  let savingReceipt = false
 
   function pause() {
     clearTimeout(timer)
+    // On resume, refetch first. A cancelled receipt may already have reached Laravel.
+    if (savingReceipt && inboxOpen()) markOnOpen = true
+    savingReceipt = false
     current?.abort()
     current = undefined
     fetching.value = false
@@ -185,7 +189,9 @@ export function useAdminNotifications(
       markOnOpen = false
       if (acknowledge) {
         markFailed.value = false
+        savingReceipt = true
         await markDisplayed(signal)
+        if (!signal.aborted) savingReceipt = false
       }
     } catch {
       if (!signal.aborted) loadFailed.value = true
