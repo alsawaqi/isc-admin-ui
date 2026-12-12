@@ -18,6 +18,7 @@ const auth = useAuth()
 const hasPermission = (perm: string) => auth.permissions.includes(perm)
 
 const range = ref<RangeKey>('30d')
+const mounted = ref(false)
 const loading = ref(false)
 const error = ref('')
 
@@ -103,15 +104,18 @@ async function loadDashboard() {
     recentOrders.value = recentRes.data?.data || []
     topProducts.value = topRes.data?.data || []
     stockReport.value = stockRes.data?.data || []
-  } catch (e) {
-    console.error(e)
+  } catch {
     error.value = 'Dashboard data could not be loaded. Please refresh after confirming the API is running.'
   } finally {
     loading.value = false
   }
 }
 
-onMounted(loadDashboard)
+onMounted(() => {
+  // Permissions come from the browser session, after the server rendered this page.
+  mounted.value = true
+  void loadDashboard()
+})
 watch(range, loadDashboard)
 
 const cards = computed(() => summary.value?.cards || {})
@@ -305,7 +309,8 @@ const intentRows = computed(() => [
 
 <template>
   <div class="dashboard-main-body operations-dashboard">
-    <div class="dashboard-shell" v-if="hasPermission('dashboard')">
+    <div v-if="!mounted" role="status">Loading dashboard…</div>
+    <div v-else-if="hasPermission('dashboard')" class="dashboard-shell">
       <div class="dashboard-heading">
         <div>
           <span class="eyebrow">ISC commerce operations</span>
