@@ -173,11 +173,13 @@ test('a second visible tab shares the opt-in but suppresses the same browser ale
   try {
     fire(window, 'focus')
     await requests[1].reply(order('order-notification-id'))
+    fire(window, 'focus')
+    await requests[2].reply(order('second'))
     items.push(order('order-notification-id'))
     fire(window, 'focus')
     await flush()
     assert.equal(Notification.asks, 1)
-    assert.equal(alerts.length, 1)
+    assert.equal(alerts.length, 2)
     assert.ok(!JSON.stringify(alerts[0]).includes('order-notification-id'))
   } finally {
     other.stop()
@@ -203,4 +205,32 @@ test('an offline bell retries after reconnect and updates a changed browser perm
   assert.deepEqual(requests[2].body, { ids: ['reconnected'] })
   await requests[2].reply()
   assert.equal(inbox.unread.value, 0)
+})
+
+test('a reopen during a read receipt refreshes the snapshot without overlapping requests', async t => {
+  const { inbox, open, requests } = setup(t)
+  inbox.openInbox()
+  await requests[0].reply(order('first'))
+  open.value = false
+  open.value = true
+  inbox.openInbox()
+  assert.equal(requests.length, 2)
+  await requests[1].reply()
+  assert.equal(requests.length, 3)
+  await requests[2].reply(order('second'))
+  assert.deepEqual(requests[3].body, { ids: ['second'] })
+  await requests[3].reply()
+  assert.equal(inbox.unread.value, 0)
+})
+
+test('Android keeps the inbox without requesting unsupported foreground notifications', async t => {
+  const { inbox, requests, Notification } = setup(t)
+  window.navigator.userAgent = 'Mozilla/5.0 (Linux; Android 14)'
+  fire(window, 'focus')
+  await inbox.toggleAlerts()
+  assert.equal(Notification.asks, 0)
+  assert.equal(inbox.alertsAvailable.value, false)
+  assert.match(inbox.alertStatus.value, /Use the notification bell/)
+  await requests[0].reply(order('new'))
+  assert.equal(inbox.unread.value, 1)
 })

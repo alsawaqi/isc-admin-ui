@@ -85,7 +85,7 @@ function visit(index: number) {
 const signingOut = ref(false)
 const {
   notices, unread, fetching, loadFailed, markFailed, openInbox,
-  showAlerts, alertsEnabled, requesting, alertStatus, toggleAlerts,
+  showAlerts, alertsEnabled, alertsAvailable, requesting, alertStatus, toggleAlerts,
 } = useAdminNotifications($axios, auth, () => mounted.value && !signingOut.value, () => panel.value === 'notifications')
 
 useHead(() => ({ title: unread.value ? `(${unread.value}) ISC Admin` : 'ISC Admin' }))
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
       <div v-show="panel === 'notifications'" id="admin-notifications" class="bar-popup bar-notifications">
         <strong>Notifications</strong>
         <div v-if="showAlerts" class="browser-alerts">
-          <button type="button" role="switch" :aria-checked="alertsEnabled" :disabled="requesting"
+          <button type="button" role="switch" :aria-checked="alertsEnabled" :disabled="requesting || !alertsAvailable"
             aria-describedby="browser-alert-status" @click="toggleAlerts">
             Browser alerts
             <span aria-hidden="true">{{ requesting ? '…' : alertsEnabled ? 'On' : 'Off' }}</span>

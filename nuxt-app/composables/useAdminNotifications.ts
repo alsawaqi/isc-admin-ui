@@ -39,6 +39,7 @@ export function useAdminNotifications(
 
   const showAlerts = computed(() => allowed.value && accountId.value != null)
   const alertsEnabled = ref(false)
+  const alertsAvailable = ref(false)
   const requesting = ref(false)
   const alertStatus = ref(alertHint)
   const alertKey = computed(() => 'isc:order-alerts:' + accountId.value)
@@ -48,7 +49,11 @@ export function useAdminNotifications(
 
   function syncAlerts() {
     if (!showAlerts.value) return
-    if (typeof window.Notification !== 'function' || !window.Notification.requestPermission) {
+    // Android needs a service worker to display notifications. This client only uses foreground alerts.
+    alertsAvailable.value = typeof window.Notification === 'function'
+      && typeof window.Notification.requestPermission === 'function'
+      && !/\bAndroid\b/i.test(window.navigator.userAgent)
+    if (!alertsAvailable.value) {
       alertsEnabled.value = false
       alertStatus.value = 'Browser alerts are unavailable here. Use the notification bell.'
       return
@@ -83,7 +88,7 @@ export function useAdminNotifications(
   }
 
   async function toggleAlerts() {
-    if (!showAlerts.value || requesting.value) return
+    if (!showAlerts.value || !alertsAvailable.value || requesting.value) return
     if (alertsEnabled.value) return setAlerts(false)
     const current = generation
     requesting.value = true
@@ -108,11 +113,13 @@ export function useAdminNotifications(
     const fresh = orders.filter(item => !item.read_at && seen && !seen.has(String(item.id)))
     seen = new Set([...(seen ?? []), ...orders.map(item => String(item.id))].slice(-100))
     if (!fresh.length || !alertsEnabled.value) return
-    const id = String(fresh[0].id)
     const marker = alertKey.value + ':latest'
     try {
-      if (window.localStorage.getItem(marker) === id) return
-      window.localStorage.setItem(marker, id)
+      const recent = new Set((window.localStorage.getItem(marker) ?? '').split(',').filter(Boolean))
+      const ids = fresh.map(item => String(item.id))
+      if (ids.every(id => recent.has(id))) return
+      for (const id of ids) recent.add(id)
+      window.localStorage.setItem(marker, [...recent].slice(-100).join(','))
     } catch {
       // Matching notification tags also coalesce simultaneous alerts in most browsers.
     }
@@ -172,7 +179,11 @@ export function useAdminNotifications(
       notices.value = data.data.filter(item => allowed.value || !item.is_new_order)
       alertNewOrders(notices.value)
       await nextTick()
-      if (!signal.aborted && markOnOpen && inboxOpen()) {
+      if (signal.aborted) return
+      const acknowledge = markOnOpen && inboxOpen()
+      // A second open during the read receipt needs its own snapshot.
+      markOnOpen = false
+      if (acknowledge) {
         markFailed.value = false
         await markDisplayed(signal)
       }
@@ -182,8 +193,8 @@ export function useAdminNotifications(
       if (!signal.aborted) {
         current = undefined
         fetching.value = false
-        if (!loadFailed.value) markOnOpen = false
-        timer = setTimeout(refresh, pollDelay)
+        if (markOnOpen && !loadFailed.value && inboxOpen()) void refresh()
+        else timer = setTimeout(refresh, pollDelay)
       }
     }
   }
@@ -225,6 +236,6 @@ export function useAdminNotifications(
 
   return {
     notices, unread, fetching, loadFailed, markFailed, openInbox,
-    showAlerts, alertsEnabled, requesting, alertStatus, toggleAlerts,
+    showAlerts, alertsEnabled, alertsAvailable, requesting, alertStatus, toggleAlerts,
   }
 }
