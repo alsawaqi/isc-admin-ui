@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { useNuxtApp, useRoute } from '#imports'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute } from '#imports'
+import { computed, ref, watch } from 'vue'
 import AdminNavEntry from '~/components/AdminNavEntry.vue'
 import { useAuth } from '~/stores/auth'
 import { activeAdminDestination, type AdminNavSection } from '~/utils/adminNavigation'
 import { getAdminLandingPath } from '~/utils/adminAccess'
-import { canReceiveOrderAlerts, connectOrderDevice, disconnectOrderDevice } from '~/utils/adminOrderAlerts'
 
 const props = defineProps<{ sections: AdminNavSection[] }>()
 const emit = defineEmits<{ close: [], 'toggle-collapse': [], logout: [] }>()
 const route = useRoute()
 const auth = useAuth()
-const { $axios, $beams } = useNuxtApp()
 const activeTo = computed(() => activeAdminDestination(route.path, route.meta.permission))
 const landing = computed(() => props.sections.length ? getAdminLandingPath(auth.permissions) : '/admin')
 const menu = ref<HTMLElement | null>(null)
@@ -20,176 +18,6 @@ function revealActivePage() {
   menu.value?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
 }
 watch([activeTo, () => props.sections], revealActivePage, { flush: 'post' })
-
-// The browser subscription belongs to the admin session, even when the drawer is hidden.
-const prompt = ref<HTMLDialogElement | null>(null)
-const showPrompt = ref(false)
-const isEnabling = ref(false)
-const errorMessage = ref('')
-const canReceiveOrders = computed(() => canReceiveOrderAlerts(auth.permissions))
-
-// Collect basic device info from browser
-const parseBrowserInfo = (ua: string) => {
-  ua = ua || ''
-
-  // Order matters (Edge before Chrome, etc.)
-  if (ua.includes('Edg/')) {
-    const match = ua.match(/Edg\/([\d.]+)/)
-    return { name: 'Edge', version: match?.[1] || null }
-  }
-
-  if (ua.includes('OPR/') || ua.includes('Opera')) {
-    const match = ua.match(/OPR\/([\d.]+)/) || ua.match(/Opera\/([\d.]+)/)
-    return { name: 'Opera', version: match?.[1] || null }
-  }
-
-  if (ua.includes('Chrome/')) {
-    const match = ua.match(/Chrome\/([\d.]+)/)
-    return { name: 'Chrome', version: match?.[1] || null }
-  }
-
-  if (ua.includes('Firefox/')) {
-    const match = ua.match(/Firefox\/([\d.]+)/)
-    return { name: 'Firefox', version: match?.[1] || null }
-  }
-
-  if (ua.includes('Safari/') && ua.includes('Version/')) {
-    const match = ua.match(/Version\/([\d.]+)/)
-    return { name: 'Safari', version: match?.[1] || null }
-  }
-
-  return { name: null, version: null }
-}
-
-const parseOSInfo = (ua: string) => {
-  ua = ua || ''
-
-  if (ua.includes('Windows NT 10.0')) {
-    return { name: 'Windows', version: '10' }
-  }
-  if (ua.includes('Windows NT 6.3')) {
-    return { name: 'Windows', version: '8.1' }
-  }
-  if (ua.includes('Windows NT 6.2')) {
-    return { name: 'Windows', version: '8' }
-  }
-  if (ua.includes('Windows NT 6.1')) {
-    return { name: 'Windows', version: '7' }
-  }
-
-  if (ua.includes('Mac OS X')) {
-    const match = ua.match(/Mac OS X ([\d_]+)/)
-    return {
-      name: 'macOS',
-      version: match?.[1]?.replace(/_/g, '.') || null,
-    }
-  }
-
-  if (ua.includes('Android')) {
-    const match = ua.match(/Android ([\d.]+)/)
-    return {
-      name: 'Android',
-      version: match?.[1] || null,
-    }
-  }
-
-  if (ua.includes('iPhone OS') || ua.includes('iPad; CPU OS')) {
-    const match = ua.match(/OS ([\d_]+)/)
-    return {
-      name: 'iOS',
-      version: match?.[1]?.replace(/_/g, '.') || null,
-    }
-  }
-
-  return { name: null, version: null }
-}
-
-const buildDevicePayload = (deviceId: string) => {
-  const ua = navigator.userAgent || ''
-  const { userAgentData } = navigator as Navigator & { userAgentData?: { platform?: string } }
-  const platform = userAgentData?.platform || navigator.platform || 'unknown'
-
-  const browser = parseBrowserInfo(ua)
-  const os = parseOSInfo(ua)
-
-  return {
-    device_id: deviceId,
-    device_name: `${browser.name || 'Browser'} on ${os.name || platform}`,
-    browser_name: browser.name,
-    browser_version: browser.version,
-    os_name: os.name || platform,
-    os_version: os.version,
-    user_agent: ua.slice(0, 1024),
-  }
-}
-
-let deviceRequests = new AbortController()
-
-function registerDevice(mode: 'enable' | 'migrate', signal: AbortSignal) {
-  return connectOrderDevice($beams, mode, signal, async (deviceId) => {
-    const { data } = await $axios.post('/api/notification-devices', buildDevicePayload(deviceId), {
-      signal, timeout: 10000,
-    })
-    return data
-  })
-}
-
-async function enableNotifications() {
-  if (isEnabling.value) return
-  const { signal } = deviceRequests
-  if (signal.aborted || !auth.token || !canReceiveOrders.value) {
-    errorMessage.value = 'You do not have permission to enable order notifications.'
-    return
-  }
-
-  isEnabling.value = true
-  errorMessage.value = ''
-  try {
-    await registerDevice('enable', signal)
-    if (!signal.aborted) prompt.value?.close()
-  } catch {
-    if (!signal.aborted) errorMessage.value = 'Could not enable notifications. Please check your browser permissions.'
-  } finally {
-    if (!signal.aborted) isEnabling.value = false
-  }
-}
-
-onMounted(() => {
-  if (!('Notification' in window) || !$beams) return
-  // React before a sign-out redirect unmounts the layout. Device cleanup runs in the
-  // background, without sending requests using a missing or replacement token.
-  watch([() => auth.user && auth.token, canReceiveOrders], ([session, allowed], [previous], onCleanup) => {
-    deviceRequests = new AbortController()
-    const { signal } = deviceRequests
-    onCleanup(() => deviceRequests.abort())
-    isEnabling.value = false
-    prompt.value?.close()
-    showPrompt.value = false
-
-    if (previous && previous !== session) {
-      void disconnectOrderDevice($beams).catch(() => console.warn('Unable to clear browser order alerts.'))
-    }
-    if (!session) return
-    if (!allowed || Notification.permission === 'denied') {
-      void disconnectOrderDevice($beams, async deviceId => {
-        if (signal.aborted) return
-        await $axios.post('/api/notification-devices/disable', { device_id: deviceId }, { signal, timeout: 10000 })
-      }).catch(() => {
-        if (!signal.aborted) console.warn('Unable to disable browser order alerts.')
-      })
-    } else if (Notification.permission === 'granted') {
-      void registerDevice('migrate', signal).catch(() => {
-        if (!signal.aborted) console.warn('Unable to refresh browser order alerts.')
-      })
-    } else {
-      errorMessage.value = ''
-      showPrompt.value = true
-      nextTick(() => {
-        if (!signal.aborted) prompt.value?.showModal()
-      })
-    }
-  }, { immediate: true, flush: 'sync' })
-})
 </script>
 
 <template>
@@ -240,20 +68,6 @@ onMounted(() => {
       </button>
     </div>
   </div>
-
-  <Teleport v-if="showPrompt" to="body">
-    <dialog ref="prompt" class="orders-prompt" aria-labelledby="orders-prompt-title" @close="showPrompt = false">
-      <h2 id="orders-prompt-title">Enable order notifications</h2>
-      <p>Get an alert when a new order is placed. Your browser will ask for permission.</p>
-      <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
-      <div class="prompt-actions">
-        <button type="button" @click="prompt?.close()">Not now</button>
-        <button type="button" :disabled="isEnabling" @click="enableNotifications">
-          {{ isEnabling ? 'Enabling…' : 'Allow notifications' }}
-        </button>
-      </div>
-    </dialog>
-  </Teleport>
 </template>
 
 <style scoped>
@@ -345,47 +159,4 @@ onMounted(() => {
   .rail-header button[data-drawer-close] { display: flex; }
   .rail-header button[data-sidebar-collapse] { display: none; }
 }
-.orders-prompt {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  padding: 24px;
-  border: 0;
-  border-radius: 16px;
-  width: min(440px, 92vw);
-  max-height: 92dvh;
-  overflow: auto;
-  background: #fff;
-  color: #101c32;
-  box-shadow: 0 14px 48px rgb(12 24 46 / 16%);
-}
-.orders-prompt::backdrop { background: rgb(12 24 46 / 48%); }
-.orders-prompt h2 {
-  color: #101c32;
-  font-size: 20px !important;
-  line-height: 1.35 !important;
-  font-weight: 700;
-  margin: 0;
-}
-.orders-prompt p { margin: 12px 0 0; color: #4a5c77; font-size: 15px; }
-.orders-prompt [role="alert"] { color: #b42318; }
-.prompt-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 22px;
-}
-.prompt-actions button {
-  padding: 10px 14px;
-  border-radius: 9px;
-  background: #eff3f9;
-  color: #253653;
-  font-size: 14px;
-  min-height: 44px;
-  font-weight: 600;
-}
-.prompt-actions button:last-child { color: #fff; background: #175be8; }
-.prompt-actions button:disabled { opacity: 0.65; }
-.prompt-actions button:focus-visible { outline: 2px solid #175be8; outline-offset: 2px; }
 </style>

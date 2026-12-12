@@ -4,11 +4,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAuth } from '~/stores/auth'
 import type { AdminNavSection } from '~/utils/adminNavigation'
 import { searchAdminPages } from '~/utils/adminPageSearch'
-import { canReceiveOrderAlerts } from '~/utils/adminOrderAlerts'
+import { useAdminNotifications } from '~/composables/useAdminNotifications'
 
 const props = defineProps<{ sections: AdminNavSection[]; collapsed: boolean }>()
 const emit = defineEmits<{ open: []; expand: [] }>()
-const { $axios, $pusher } = useNuxtApp()
+const { $axios } = useNuxtApp()
 const auth = useAuth()
 const route = useRoute()
 const mounted = ref(false)
@@ -82,22 +82,11 @@ function visit(index: number) {
   return navigateTo(item.to)
 }
 
-type AdminNotification = {
-  id: number | string
-  title: string
-  message: string | null
-  read_at: string | null
-  created_at: string | null
-}
-
-const notices = ref<AdminNotification[]>([])
-const unread = computed(() => notices.value.filter(item => !item.read_at).length)
-const fetching = ref(false)
-const marking = ref(false)
-const loadFailed = ref(false)
-const markFailed = ref(false)
-let version = 0
-let requests = new AbortController()
+const signingOut = ref(false)
+const {
+  notices, unread, fetching, loadFailed, markFailed, openInbox,
+  showAlerts, alertsEnabled, requesting, alertStatus, toggleAlerts,
+} = useAdminNotifications($axios, auth, () => mounted.value && !signingOut.value, () => panel.value === 'notifications')
 
 useHead(() => ({ title: unread.value ? `(${unread.value}) ISC Admin` : 'ISC Admin' }))
 
@@ -112,53 +101,12 @@ function timeAgo(iso: string | null) {
   return days === 1 ? '1 day ago' : days + ' days ago'
 }
 
-async function fetchNotifications() {
-  if (!auth.token || requests.signal.aborted) return
-  const current = ++version
-  fetching.value = true
-  loadFailed.value = false
-  try {
-    const { data } = await $axios.get<{ data: AdminNotification[] }>('/api/notifications', { signal: requests.signal, timeout: 15000 })
-    if (!Array.isArray(data?.data)) throw new Error('Invalid notification list')
-    if (current === version) notices.value = data.data
-  } catch {
-    if (current === version) loadFailed.value = true
-  } finally {
-    if (current === version) fetching.value = false
-  }
-}
-
-async function markAllRead() {
-  const { signal } = requests
-  if (signal.aborted || marking.value || !unread.value) return
-  const current = version
-  marking.value = true
-  markFailed.value = false
-  try {
-    await $axios.post('/api/notifications/mark-as-read', undefined, { signal, timeout: 15000 })
-    if (signal.aborted) return
-    // An order may have arrived during the update. Let the server decide which ones are read.
-    if (version !== current || fetching.value) await fetchNotifications()
-    else {
-      const now = new Date().toISOString()
-      notices.value.forEach(item => { item.read_at ??= now })
-    }
-  } catch {
-    if (!signal.aborted) markFailed.value = true
-  } finally {
-    if (!signal.aborted) marking.value = false
-  }
-}
-
-async function toggleNotifications() {
+function toggleNotifications() {
   if (panel.value === 'notifications') return closePanels()
   panel.value = 'notifications'
-  const { signal } = requests
-  await fetchNotifications()
-  if (panel.value === 'notifications' && !loadFailed.value && !fetching.value && !signal.aborted) await markAllRead()
+  openInbox()
 }
 
-const signingOut = ref(false)
 async function logout() {
   if (signingOut.value) return
   signingOut.value = true
@@ -182,29 +130,6 @@ onMounted(() => {
   document.addEventListener('keydown', focusSearch)
   document.addEventListener('pointerdown', dismiss)
   document.addEventListener('focusin', dismiss)
-  watch([() => auth.user && auth.token, () => canReceiveOrderAlerts(auth.permissions)], ([session, allowed], _, onCleanup) => {
-    // Never reuse the previous account's inbox or cached order details after access changes.
-    notices.value = []
-    fetching.value = false
-    marking.value = false
-    markFailed.value = false
-    loadFailed.value = false
-    if (!session) return
-    requests = new AbortController()
-    onCleanup(() => {
-      ++version
-      requests.abort()
-    })
-    void fetchNotifications()
-    if (allowed) {
-      const channel = $pusher?.subscribe('orders')
-      channel?.bind('order.placed', fetchNotifications)
-      onCleanup(() => {
-        channel?.unbind('order.placed', fetchNotifications)
-        $pusher?.unsubscribe('orders')
-      })
-    }
-  }, { immediate: true, flush: 'sync' })
 })
 
 onBeforeUnmount(() => {
@@ -257,13 +182,21 @@ onBeforeUnmount(() => {
       </button>
       <div v-show="panel === 'notifications'" id="admin-notifications" class="bar-popup bar-notifications">
         <strong>Notifications</strong>
+        <div v-if="showAlerts" class="browser-alerts">
+          <button type="button" role="switch" :aria-checked="alertsEnabled" :disabled="requesting"
+            aria-describedby="browser-alert-status" @click="toggleAlerts">
+            Browser alerts
+            <span aria-hidden="true">{{ requesting ? '…' : alertsEnabled ? 'On' : 'Off' }}</span>
+          </button>
+          <small id="browser-alert-status" role="status">{{ alertStatus }}</small>
+        </div>
         <p v-if="loadFailed" role="alert">
           Couldn’t load notifications.
-          <button type="button" @click="fetchNotifications">Try again</button>
+          <button type="button" @click="openInbox">Try again</button>
         </p>
         <p v-else-if="markFailed && unread" role="alert">
           Couldn’t mark notifications as read.
-          <button type="button" @click="markAllRead">Try again</button>
+          <button type="button" @click="openInbox">Try again</button>
         </p>
         <ul v-if="notices.length" tabindex="0" aria-label="Recent notifications">
           <li v-for="item in notices" :key="item.id">
@@ -464,6 +397,26 @@ onBeforeUnmount(() => {
 .bar-results li:is(:hover, [aria-selected="true"]), .bar-account button:hover { background: var(--bar-hover); }
 .bar-results { inset-inline-start: 0; min-width: 300px; }
 .bar-notifications { width: 355px; }
+.browser-alerts { padding: 4px 12px 12px; border-bottom: 1px solid var(--admin-border); }
+.browser-alerts button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  font-weight: 600;
+}
+.browser-alerts span {
+  min-width: 44px;
+  padding: 3px 8px;
+  text-align: center;
+  border-radius: 18px;
+  background: var(--admin-bg);
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+.browser-alerts [aria-checked="true"] span { color: white; background: var(--bar-accent); }
+.browser-alerts small { display: block; line-height: 1.45; }
 .bar-notifications li + li { border-top: 1px solid var(--admin-border); }
 .bar-account { width: min(240px, 90vw); }
 .bar-account button {

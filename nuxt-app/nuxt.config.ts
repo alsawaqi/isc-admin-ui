@@ -27,12 +27,6 @@ export default defineNuxtConfig({
         },
       },
     },
-    optimizeDeps: {
-      include: ["@pusher/push-notifications-web"],
-    },
-  },
-  build: {
-    transpile: ["@pusher/push-notifications-web"],
   },
 
   devtools: { enabled: true },
@@ -94,9 +88,6 @@ export default defineNuxtConfig({
       apiBase,
       uploadsUrl,
       r2Url: uploadsUrl,
-      BEAMS_INSTANCE_ID: "e1944000-0a47-4005-9ac3-1f0480b9ae16",
-      pusherKey: "5f0de805484e24aaa216",
-      pusherCluster: "ap2",
     },
   },
 

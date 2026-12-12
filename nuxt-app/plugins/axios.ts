@@ -5,6 +5,13 @@ import 'nprogress/nprogress.css'
 import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#app'
 import { useAuth } from '~/stores/auth'
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    // Background inbox checks must not start or finish the page navigation indicator.
+    silent?: boolean
+  }
+}
+
 declare module '#app' {
   interface NuxtApp {
     $axios: AxiosInstance
@@ -28,7 +35,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   instance.interceptors.request.use((config) => {
     if (import.meta.client) {
-      NProgress.start()
+      if (!config.silent) NProgress.start()
       if (config.url !== '/api/login') {
         auth.hydrateFromStorage()
         if (auth.token) config.headers.Authorization = `Bearer ${auth.token}`
@@ -45,12 +52,12 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   instance.interceptors.response.use(
     (response) => {
-      if (import.meta.client) NProgress.done()
+      if (import.meta.client && !response.config.silent) NProgress.done()
       return response
     },
     async (error) => {
       if (import.meta.client) {
-        NProgress.done()
+        if (!error.config?.silent) NProgress.done()
         const status = error.response?.status
         const sentToken = error.config?.headers?.Authorization
 
