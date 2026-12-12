@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { definePageMeta, useNuxtApp, useRoute } from '#imports';
 
+import { useProductTable } from '~/composables/useProductTable'
 import { useFlashStore } from '~/stores/flashs'
 definePageMeta({
   layout: 'admin',
@@ -8,32 +9,11 @@ definePageMeta({
   permission: 'product activation'
 });
 
-import { ref, onMounted,  watch, nextTick, reactive } from 'vue'
+import { ref, onMounted, watch, nextTick } from 'vue'
 const { $axios, $r2Url } = (useNuxtApp() as any);
 
 const flash = useFlashStore()
 const route = useRoute()
-
-
-const table = reactive({
-  page: 1,
-  perPage: 10,
-  search: '',
-  sortBy: 'id',
-  sortDir: 'desc',
-  productDepartmentId: '',
-  productSubDepartmentId: '',
-  productSubSubDepartmentId: '',
-})
-
-// paginator info from backend
-const pagination = ref({
-  total: 0,
-  from: 0,
-  to: 0,
-  last_page: 1,
-})
-
 
 
 const showSpecModal = ref(false)
@@ -95,38 +75,15 @@ interface ProductSpec {
 
 
 
-const products = ref<Products[]>([]);
-
-// 'current' shows live products, 'deleted' lists soft-deleted (trashed) products
-const viewMode = ref<'current' | 'deleted'>('current')
-
 const departmentOptions = ref<any[]>([])
-const subDepartmentOptions = ref<any[]>([])
-const subSubDepartmentOptions = ref<any[]>([])
+const {
+  table, viewMode, products, pagination, loading, loadFailed, fetchProducts,
+  subDepartmentOptions, subSubDepartmentOptions,
+} = useProductTable<Products>($axios, 'company', message => flash.error(message))
 
 const fetchDepartmentOptions = async () => {
   const { data } = await $axios.get('/api/productdepartment/all')
   departmentOptions.value = Array.isArray(data) ? data : []
-}
-
-const fetchSubDepartmentOptions = async (departmentId: string | number) => {
-  if (!departmentId) {
-    subDepartmentOptions.value = []
-    return
-  }
-
-  const { data } = await $axios.get(`/api/sub-departments/${departmentId}`)
-  subDepartmentOptions.value = Array.isArray(data?.sub_departments) ? data.sub_departments : []
-}
-
-const fetchSubSubDepartmentOptions = async (subDepartmentId: string | number) => {
-  if (!subDepartmentId) {
-    subSubDepartmentOptions.value = []
-    return
-  }
-
-  const { data } = await $axios.get(`/api/sub-sub-departments/${subDepartmentId}`)
-  subSubDepartmentOptions.value = Array.isArray(data) ? data : []
 }
 
 const categoryName = (product: Products, level: 'department' | 'subDepartment' | 'subSubDepartment') => {
@@ -465,90 +422,6 @@ const saveSpecifications = async () => {
 }
 
 
-const fetchProducts = async () => {
-  try {
-    const { data } = await $axios.get('/api/productmaster', {
-
-      params: {
-        owner: 'company',
-        page: table.page,
-        per_page: table.perPage,
-        search: table.search,
-        sort_by: table.sortBy,
-        sort_dir: table.sortDir,
-        product_department_id: table.productDepartmentId || undefined,
-        product_sub_department_id: table.productSubDepartmentId || undefined,
-        product_sub_sub_department_id: table.productSubSubDepartmentId || undefined,
-        trashed: viewMode.value === 'deleted' ? 1 : undefined,
-      },
-    });
-    products.value = data.data;
-
-
-    pagination.value = {
-      total: data.total,
-      from: data.from,
-      to: data.to,
-      last_page: data.last_page,
-    }
-
-  } catch (error) {
-    flash.error('Error fetching products.')
-  }
-};
-
-
-watch(
-  () => [
-    table.page,
-    table.perPage,
-    table.search,
-    table.sortBy,
-    table.sortDir,
-    table.productDepartmentId,
-    table.productSubDepartmentId,
-    table.productSubSubDepartmentId,
-  ],
-  async () => {
-    await fetchProducts()
-  }
-)
-
-watch(
-  () => table.productDepartmentId,
-  async (departmentId) => {
-    table.page = 1
-    table.productSubDepartmentId = ''
-    table.productSubSubDepartmentId = ''
-    subSubDepartmentOptions.value = []
-    await fetchSubDepartmentOptions(departmentId)
-  }
-)
-
-watch(
-  () => table.productSubDepartmentId,
-  async (subDepartmentId) => {
-    table.page = 1
-    table.productSubSubDepartmentId = ''
-    await fetchSubSubDepartmentOptions(subDepartmentId)
-  }
-)
-
-watch(
-  () => table.productSubSubDepartmentId,
-  () => {
-    table.page = 1
-  }
-)
-
-watch(viewMode, async () => {
-  if (table.page !== 1) {
-    table.page = 1 // the table watcher refetches
-  } else {
-    await fetchProducts()
-  }
-})
-
 const isActive = (product: Products) =>
   product.Is_Active === undefined || product.Is_Active === null
     ? true
@@ -774,7 +647,21 @@ onMounted(async () => {
             </tr>
           </thead>
 
-          <tbody>
+          <tbody v-if="loading || loadFailed || !products.length">
+            <tr v-if="loading">
+              <td colspan="13" class="p-4 text-center text-muted">Loading products...</td>
+            </tr>
+            <tr v-else-if="loadFailed">
+              <td colspan="13" class="p-4 text-center">
+                Could not load products.
+                <button type="button" class="btn btn-link" @click="fetchProducts">Try again</button>
+              </td>
+            </tr>
+            <tr v-else>
+              <td colspan="13" class="p-4 text-center text-muted">No products match the selected filters.</td>
+            </tr>
+          </tbody>
+          <tbody v-else>
             <tr v-for="(product, index) in products" :key="product.id" class="hover:bg-gray-50 dark:hover:bg-gray-700">
               <td class="p-3">
                 <div class="d-flex align-items-center">
@@ -878,7 +765,7 @@ onMounted(async () => {
         </table>
         </div>
 
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-3 px-3">
+        <div v-if="!loading && !loadFailed" class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-3 px-3">
           <span class="text-muted small">
             
               Showing {{ pagination.from || 0 }} to {{ pagination.to || 0 }} of {{ pagination.total || 0
