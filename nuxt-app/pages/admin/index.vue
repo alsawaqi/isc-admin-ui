@@ -1,1059 +1,419 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { definePageMeta, useNuxtApp } from '#imports'
+import Panel from '~/components/admin/DashboardPanel.vue'
+import Trend from '~/components/admin/DashboardTrend.vue'
 import { useAuth } from '~/stores/auth'
+import { dashboardRanges, useDashboard } from '~/composables/useDashboard'
+import { adminStatusClass, adminStatusLabel as label } from '~/utils/adminAccessibility.js'
+import { adminAccessTargets } from '~/utils/adminAccess'
+import { dashboardNumber as format, dashboardDate, dashboardDelta as delta } from '~/utils/dashboardDisplay'
 
-definePageMeta({
-  layout: 'admin',
-  ssr: false,
-  middleware: ['permission'],
-  permission: 'dashboard',
-})
-
-type RangeKey = 'today' | '7d' | '30d' | '90d' | 'year'
-
-const { $axios } = useNuxtApp() as any
+definePageMeta({ layout: 'admin', ssr: false, middleware: ['permission'], permission: 'dashboard' })
 const auth = useAuth()
-
-const hasPermission = (perm: string) => auth.permissions.includes(perm)
-
-const range = ref<RangeKey>('30d')
+const { $axios } = useNuxtApp()
 const mounted = ref(false)
-const loading = ref(false)
-const error = ref('')
+onMounted(() => { mounted.value = true })
+const allowed = computed(() => mounted.value && auth.permissions.includes('dashboard'))
+const { range, days, refresh, loading, failed, summary, trend, intent, recent, products, stock } =
+  useDashboard($axios, () => allowed.value)
 
-const summary = ref<any>({
-  cards: {},
-  financials: {},
-  status_breakdown: [],
-  fulfillment_breakdown: [],
-  payment_methods: [],
-  payment_statuses: [],
-  top_customers: [],
-  vendor_summary: { top_vendors: [] },
-})
-
-type TopCustomer = {
-  customer_id: number | null
-  customer_code: string | null
-  customer_name: string
-  total_orders: number
-  total_spent: number
+function destination(permission: string) {
+  if (auth.permissions.includes(permission)) return adminAccessTargets.find(page => page.permission === permission)?.path
 }
 
-const topCustomers = computed<TopCustomer[]>(() =>
-  Array.isArray(summary.value?.top_customers) ? summary.value.top_customers : [],
-)
-
-const intent = ref<any>({
-  cart_products: [],
-  favorite_products: [],
-  totals: {},
-})
-
-const ordersTrend = ref({
-  categories: [] as string[],
-  amount: [] as number[],
-  count: [] as number[],
-})
-
-const ordersSummary = ref({
-  current_total: 0,
-  prev_total: 0,
-  pct_change: null as number | null,
-})
-
-const recentOrders = ref<any[]>([])
-const topProducts = ref<any[]>([])
-const stockReport = ref<any[]>([])
-
-const rangeOptions = [
-  { value: 'today', label: 'Today' },
-  { value: '7d', label: '7 days' },
-  { value: '30d', label: '30 days' },
-  { value: '90d', label: '90 days' },
-  { value: 'year', label: 'This year' },
-] as const
-
-const chartDays = computed(() => {
-  if (range.value === 'today' || range.value === '7d') return 7
-  if (range.value === '90d') return 60
-  return 30
-})
-
-async function loadDashboard() {
-  if (!hasPermission('dashboard')) return
-
-  loading.value = true
-  error.value = ''
-
-  try {
-    const [summaryRes, intentRes, trendRes, recentRes, topRes, stockRes] = await Promise.all([
-      $axios.get('/api/dashboard/operations-summary', { params: { range: range.value } }),
-      $axios.get('/api/dashboard/intent-insights', { params: { range: range.value } }),
-      $axios.get('/api/dashboard/orders-trend', { params: { days: chartDays.value } }),
-      $axios.get('/api/dashboard/recent-orders', { params: { limit: 8 } }),
-      $axios.get('/api/dashboard/top-products', { params: { limit: 8 } }),
-      $axios.get('/api/dashboard/stock-report', { params: { limit: 8 } }),
-    ])
-
-    summary.value = summaryRes.data || summary.value
-    intent.value = intentRes.data || intent.value
-    ordersSummary.value = trendRes.data?.summary || ordersSummary.value
-    ordersTrend.value = trendRes.data?.chart || ordersTrend.value
-    recentOrders.value = recentRes.data?.data || []
-    topProducts.value = topRes.data?.data || []
-    stockReport.value = stockRes.data?.data || []
-  } catch {
-    error.value = 'Dashboard data could not be loaded. Please refresh after confirming the API is running.'
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(() => {
-  // Permissions come from the browser session, after the server rendered this page.
-  mounted.value = true
-  void loadDashboard()
-})
-watch(range, loadDashboard)
-
-const cards = computed(() => summary.value?.cards || {})
-const financials = computed(() => summary.value?.financials || {})
-const vendorSummary = computed(() => summary.value?.vendor_summary || { top_vendors: [] })
-
-function money(value: any, digits = 3) {
-  const n = Number(value || 0)
-  return n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })
-}
-
-function compact(value: any) {
-  const n = Number(value || 0)
-  return n.toLocaleString()
-}
-
-function percent(value: any) {
-  if (value === null || value === undefined) return 'New'
-  const n = Number(value || 0)
-  return `${n >= 0 ? '+' : ''}${n.toFixed(1)}%`
-}
-
-function deltaClass(value: any) {
-  if (value === null || value === undefined) return 'neutral'
-  return Number(value) >= 0 ? 'positive' : 'negative'
-}
-
-function labelize(value: any) {
-  return String(value || 'Unknown')
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase())
-}
-
-function statusPillClass(status: string) {
-  const s = String(status || '').toLowerCase()
-  if (['delivered', 'completed'].includes(s)) return 'pill success'
-  if (['shipped', 'dispatched', 'ready_for_collection'].includes(s)) return 'pill info'
-  if (['pending', 'on-hold', 'returned'].includes(s)) return 'pill warning'
-  if (['cancelled', 'failed'].includes(s)) return 'pill danger'
-  return 'pill neutral'
-}
-
-function stockLabel(stock: any) {
-  const s = Number(stock || 0)
-  if (s <= 0) return 'Out'
-  if (s <= 10) return 'Low'
-  return 'Healthy'
-}
-
-function stockClass(stock: any) {
-  const s = Number(stock || 0)
-  if (s <= 0) return 'danger'
-  if (s <= 10) return 'warning'
-  return 'success'
-}
-
-const stockMax = computed(() => {
-  const max = Math.max(...stockReport.value.map((item) => Number(item.Product_Stock || 0)), 0)
-  return max <= 0 ? 1 : max
-})
-
-function stockPercent(stock: any) {
-  return Math.min(100, Math.round((Math.max(0, Number(stock || 0)) / stockMax.value) * 100))
-}
-
-const trendChartOptions = computed<any>(() => ({
-  chart: {
-    type: 'area',
-    height: 330,
-    toolbar: { show: false },
-    zoom: { enabled: false },
-    fontFamily: 'inherit',
-  },
-  colors: ['#2563eb', '#10b981'],
-  dataLabels: { enabled: false },
-  stroke: { width: [3, 2], curve: 'smooth' },
-  fill: {
-    type: 'gradient',
-    gradient: { shadeIntensity: 0.15, opacityFrom: 0.32, opacityTo: 0.04, stops: [0, 90, 100] },
-  },
-  grid: { borderColor: '#e5e7eb', strokeDashArray: 4 },
-  xaxis: {
-    categories: ordersTrend.value.categories,
-    axisBorder: { show: false },
-    axisTicks: { show: false },
-    labels: { style: { colors: '#64748b', fontSize: '12px' } },
-  },
-  yaxis: [
-    {
-      labels: {
-        formatter: (value: number) => `${Number(value || 0).toFixed(0)}`,
-        style: { colors: '#64748b' },
-      },
-    },
-  ],
-  tooltip: {
-    shared: true,
-    y: {
-      formatter: (value: number, opts: any) => opts.seriesIndex === 0 ? `${money(value)} OMR` : `${compact(value)} orders`,
-    },
-  },
-  legend: { position: 'top', horizontalAlign: 'right', markers: { radius: 4 } },
-}))
-
-const trendChartSeries = computed<any[]>(() => [
-  { name: 'Revenue', data: ordersTrend.value.amount || [] },
-  { name: 'Orders', data: ordersTrend.value.count || [] },
+const cards = computed(() => [
+  { name: 'Revenue', icon: 'database-2', money: true, metric: summary.data?.cards.revenue },
+  { name: 'Orders', icon: 'shopping-cart-2', money: false, metric: summary.data?.cards.orders },
+  { name: 'New customers', icon: 'user-add', money: false, metric: summary.data?.cards.customers },
+  { name: 'Average order', icon: 'shopping-bag-3', money: true, metric: summary.data?.cards.average_order },
 ])
-
-function donutOptions(items: any[], colors: string[]) {
-  return {
-    chart: { type: 'donut', height: 270, fontFamily: 'inherit' },
-    labels: items.map((item) => labelize(item.label)),
-    colors,
-    dataLabels: { enabled: false },
-    stroke: { width: 0 },
-    legend: { position: 'bottom', fontSize: '12px', markers: { radius: 4 } },
-    plotOptions: {
-      pie: {
-        donut: {
-          size: '68%',
-          labels: {
-            show: true,
-            total: { show: true, label: 'Total', formatter: () => compact(items.reduce((sum, item) => sum + Number(item.total || 0), 0)) },
-          },
-        },
-      },
-    },
-  }
-}
-
-const statusSeries = computed(() => (summary.value?.status_breakdown || []).map((item: any) => Number(item.total || 0)))
-const statusOptions = computed(() => donutOptions(summary.value?.status_breakdown || [], ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#64748b', '#8b5cf6']))
-
-const fulfillmentSeries = computed(() => (summary.value?.fulfillment_breakdown || []).map((item: any) => Number(item.total || 0)))
-const fulfillmentOptions = computed(() => donutOptions(summary.value?.fulfillment_breakdown || [], ['#0ea5e9', '#f97316', '#64748b']))
-
-const paymentOptions = computed<any>(() => {
-  const rows = summary.value?.payment_methods || []
-
-  return {
-    chart: { type: 'bar', height: 290, toolbar: { show: false }, fontFamily: 'inherit' },
-    plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '58%' } },
-    colors: ['#334155'],
-    dataLabels: { enabled: false },
-    grid: { borderColor: '#e5e7eb', strokeDashArray: 4 },
-    xaxis: {
-      categories: rows.map((row: any) => labelize(row.label)),
-      labels: { formatter: (value: number) => `${money(value, 2)}` },
-    },
-    tooltip: { y: { formatter: (value: number) => `${money(value)} OMR` } },
-  }
+const statusColors = ['#286bfa', '#18b8a5', '#956aff', '#ffb321', '#ed6984', '#3a9fdc', '#61778f', '#c54fa5', '#3d4bc2', '#6fa638']
+const statuses = computed(() => (summary.data?.status_breakdown ?? []).map((row, index) => ({
+  ...row, color: statusColors[index % statusColors.length],
+})))
+const total = computed(() => statuses.value.reduce((sum, row) => sum + Number(row.total), 0))
+const ring = computed(() => {
+  if (!total.value) return 'var(--admin-line)'
+  let end = 0
+  const stops = statuses.value.map(({ color, total: count }) => {
+    const start = end
+    end += Number(count) / total.value * 100
+    return color + ' ' + start + '% ' + end + '%'
+  })
+  return 'conic-gradient(' + stops.join(',') + ')'
 })
-
-const paymentSeries = computed<any[]>(() => [
-  { name: 'Amount', data: (summary.value?.payment_methods || []).map((row: any) => Number(row.amount || 0)) },
+const vendor = computed(() => summary.data?.vendor_summary)
+const activity = computed(() => [
+  { name: 'Cart additions', rows: intent.data?.cart_products },
+  { name: 'Favorites', rows: intent.data?.favorite_products },
 ])
-
-const financialOptions = computed<any>(() => ({
-  chart: { type: 'bar', height: 300, toolbar: { show: false }, fontFamily: 'inherit' },
-  plotOptions: { bar: { columnWidth: '44%', borderRadius: 6 } },
-  colors: ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444'],
-  dataLabels: { enabled: false },
-  grid: { borderColor: '#e5e7eb', strokeDashArray: 4 },
-  xaxis: {
-    categories: ['Subtotal', 'Shipping', 'VAT', 'Discounts', 'Loyalty'],
-    labels: { style: { colors: '#64748b', fontSize: '12px' } },
-  },
-  yaxis: { labels: { formatter: (value: number) => `${money(value, 2)}` } },
-  tooltip: { y: { formatter: (value: number) => `${money(value)} OMR` } },
-}))
-
-const financialSeries = computed<any[]>(() => [
-  {
-    name: 'Amount',
-    data: [
-      Number(financials.value.subtotal || 0),
-      Number(financials.value.shipping || 0),
-      Number(financials.value.vat || 0),
-      Number(financials.value.product_discounts || 0),
-      Number(financials.value.loyalty_discounts || 0),
-    ],
-  },
-])
-
-const intentRows = computed(() => [
-  { title: 'Cart additions', rows: intent.value?.cart_products || [], empty: 'No cart activity in this range.' },
-  { title: 'Favorites', rows: intent.value?.favorite_products || [], empty: 'No favorite activity in this range.' },
-])
+const breakdowns = computed(() => {
+  const financials = summary.data?.financials
+  return [
+    { title: 'Fulfillment', unit: 'Orders', money: false,
+      rows: summary.data?.fulfillment_breakdown.map(row => ({ name: label(row.label), value: row.total })) ?? [] },
+    { title: 'Payment amounts', unit: 'All transaction statuses · OMR', money: true,
+      rows: summary.data?.payment_methods.map(row => ({ name: label(row.label), value: row.amount })) ?? [] },
+    { title: 'Financial breakdown', unit: 'All orders · OMR', money: true, rows: financials ? [
+      { name: 'Subtotal', value: financials.subtotal },
+      { name: 'Shipping', value: financials.shipping },
+      { name: 'VAT', value: financials.vat },
+      { name: 'Product discounts', value: financials.product_discounts },
+      { name: 'Loyalty discounts', value: financials.loyalty_discounts },
+    ] : [] },
+  ].map(group => ({ ...group, max: Math.max(0, ...group.rows.map(row => Math.abs(row.value))) }))
+})
 </script>
 
 <template>
-  <div class="dashboard-main-body operations-dashboard">
+  <div class="overview">
     <div v-if="!mounted" role="status">Loading dashboard…</div>
-    <div v-else-if="hasPermission('dashboard')" class="dashboard-shell">
-      <div class="dashboard-heading">
-        <div>
-          <span class="eyebrow">ISC commerce operations</span>
-          <h4>Dashboard</h4>
-          <p>Revenue, order movement, payments, vendors, stock, and product intent in one view.</p>
-        </div>
-
-        <div class="dashboard-actions">
-          <select v-model="range" class="form-select form-select-sm">
-            <option v-for="option in rangeOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-
-          <button class="btn btn-primary-600 btn-sm d-inline-flex align-items-center gap-2" :disabled="loading" @click="loadDashboard">
-            <iconify-icon :icon="loading ? 'eos-icons:loading' : 'solar:refresh-outline'" class="icon" />
-            Refresh
+    <template v-else-if="allowed">
+      <div class="overview-heading">
+        <h1>Dashboard</h1>
+        <div class="range-actions">
+          <div class="date-select">
+            <i class="ri-calendar-2-line" aria-hidden="true" />
+            <select v-model="range" aria-label="Dashboard date range">
+              <option v-for="(name, value) in dashboardRanges" :key="value" :value="value">{{ name }}</option>
+            </select>
+            <i class="ri-arrow-down-s-line" aria-hidden="true" />
+          </div>
+          <button class="reload" aria-label="Refresh dashboard" title="Refresh dashboard" :disabled="loading" @click="refresh()">
+            <i class="ri-refresh-line" aria-hidden="true" />
           </button>
         </div>
       </div>
-
-      <div v-if="error" class="dashboard-alert">
-        {{ error }}
+      <div v-if="failed" role="alert" class="dash-error">
+        Some reports couldn’t load. <button :disabled="loading" @click="refresh()">Try again</button>
       </div>
-
-      <div class="metric-grid">
-        <article class="metric-card revenue">
-          <div class="metric-icon">
-            <iconify-icon icon="solar:wallet-money-bold" />
-          </div>
-          <span>Revenue</span>
-          <strong>{{ money(cards.revenue?.value) }} OMR</strong>
-          <em :class="deltaClass(cards.revenue?.delta)">{{ percent(cards.revenue?.delta) }} vs previous</em>
-        </article>
-
-        <article class="metric-card orders">
-          <div class="metric-icon">
-            <iconify-icon icon="solar:cart-large-2-bold" />
-          </div>
-          <span>Orders</span>
-          <strong>{{ compact(cards.orders?.value) }}</strong>
-          <em :class="deltaClass(cards.orders?.delta)">{{ percent(cards.orders?.delta) }} vs previous</em>
-        </article>
-
-        <article class="metric-card customers">
-          <div class="metric-icon">
-            <iconify-icon icon="solar:users-group-rounded-bold" />
-          </div>
-          <span>New Customers</span>
-          <strong>{{ compact(cards.customers?.value) }}</strong>
-          <em :class="deltaClass(cards.customers?.delta)">{{ percent(cards.customers?.delta) }} vs previous</em>
-        </article>
-
-        <article class="metric-card average">
-          <div class="metric-icon">
-            <iconify-icon icon="solar:chart-square-bold" />
-          </div>
-          <span>Average Order</span>
-          <strong>{{ money(cards.average_order?.value) }} OMR</strong>
-          <em :class="deltaClass(cards.average_order?.delta)">{{ percent(cards.average_order?.delta) }} vs previous</em>
+      <div class="dash-grid metrics" :aria-busy="summary.loading">
+        <article v-for="card in cards" :key="card.name" class="kpi">
+          <div class="kpi-label">{{ card.name }} <i :class="'ri-' + card.icon + '-line'" aria-hidden="true" /></div>
+          <template v-if="card.metric">
+            <strong class="kpi-value" :class="{ long: format(card.metric.value, card.money).length > 10, wide: format(card.metric.value, card.money).length > 13 }">
+              <small v-if="card.money">OMR</small> {{ format(card.metric.value, card.money) }}
+            </strong>
+            <div v-if="delta(card.metric.delta)" class="comparison">
+              <b :class="{ gain: Number(card.metric.delta) > 0, loss: Number(card.metric.delta) < 0 }">
+                <i v-if="card.metric.delta" :class="card.metric.delta > 0 ? 'ri-arrow-up-line' : 'ri-arrow-down-line'" aria-hidden="true" />
+                {{ delta(card.metric.delta) }}
+              </b>
+              <span>vs previous period</span>
+            </div>
+            <div v-else class="comparison">Previous period {{ card.money ? 'OMR ' : '' }}{{ format(card.metric.previous, card.money) }}</div>
+          </template>
+          <div v-else class="comparison">{{ summary.loading ? 'Loading…' : 'Unavailable' }}</div>
         </article>
       </div>
 
-      <div class="dashboard-grid primary-grid">
-        <section class="panel span-8">
-          <div class="panel-header">
-            <div>
-              <h6>Sales Trend</h6>
-              <p>{{ money(ordersSummary.current_total) }} OMR across the selected trend window</p>
+      <div class="dash-grid charts">
+        <Panel title="Order trend" :source="trend" custom-heading>
+          <Trend v-if="trend.data" :trend="trend.data" :days="days" />
+        </Panel>
+        <Panel title="Order status" :source="summary">
+          <div class="status-layout">
+            <div class="donut" :style="{ background: ring }">
+              <div><strong>{{ format(total) }}</strong>Total orders</div>
             </div>
-            <span class="trend-badge" :class="deltaClass(ordersSummary.pct_change)">
-              {{ percent(ordersSummary.pct_change) }}
-            </span>
-          </div>
-          <ClientOnly>
-            <apexchart type="area" height="330" :options="trendChartOptions" :series="trendChartSeries" />
-          </ClientOnly>
-        </section>
-
-        <section class="panel span-4">
-          <div class="panel-header compact">
-            <div>
-              <h6>Order Status</h6>
-              <p>Lifecycle distribution</p>
+            <div class="status-legend">
+              <div v-for="row in statuses" :key="row.label" class="status-entry">
+                <span :style="{ background: row.color }" />{{ label(row.label) }}<strong>{{ format(row.total) }}</strong>
+              </div>
+              <div v-if="!total" class="caption">No orders in this period.</div>
             </div>
           </div>
-          <ClientOnly>
-            <apexchart type="donut" height="270" :options="statusOptions" :series="statusSeries" />
-          </ClientOnly>
-        </section>
+        </Panel>
       </div>
 
-      <div class="dashboard-grid secondary-grid">
-        <section class="panel span-4">
-          <div class="panel-header compact">
+      <div class="dash-grid operational">
+        <Panel title="Recent orders" subtitle="Latest across all dates" :source="recent" :link="destination('orders placed')"
+          link-label="View orders" :empty="!recent.data?.data.length ? 'No orders yet.' : ''">
+          <table class="recent-list" aria-label="Recent orders">
+            <thead><tr><th>Order</th><th>Items</th><th>Status</th><th>Amount</th></tr></thead>
+            <tbody>
+              <tr v-for="order in recent.data?.data" :key="order.id">
+                <td><strong>{{ order.Order_Code }}</strong><small>{{ dashboardDate(order.created_at) }} · {{ order.customer_name }}</small></td>
+                <td>{{ order.first_product_name || '—' }}<small v-if="order.items_count > 1">+{{ order.items_count - 1 }} more</small></td>
+                <td><span class="tag" :class="adminStatusClass(order.Status)">{{ label(order.Status) }}</span></td>
+                <td><small>OMR</small> {{ format(order.Total_Price, true) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </Panel>
+        <Panel title="Stock watch" subtitle="Lowest quantities now" :source="stock" :link="destination('product stock')"
+          link-label="View stock" :empty="!stock.data?.data.length ? 'No stock records.' : ''">
+          <div class="list-heading"><span>Product</span><span>Quantity</span></div>
+          <div v-for="product in stock.data?.data" :key="product.id" class="data-row stock-entry">
+            <div>{{ product.Product_Name }}<small>OMR {{ format(product.Product_Price, true) }}</small></div>
             <div>
-              <h6>Fulfillment</h6>
-              <p>Ship to address vs pickup</p>
+              <span v-if="product.Product_Stock != null && Number(product.Product_Stock) <= 10"
+                class="tag" :class="Number(product.Product_Stock) <= 0 ? 'status-danger' : 'status-warning'">
+                {{ Number(product.Product_Stock) <= 0 ? 'Out' : 'Low' }}
+              </span>
+              <strong>{{ format(product.Product_Stock) }}</strong>
             </div>
           </div>
-          <ClientOnly>
-            <apexchart type="donut" height="270" :options="fulfillmentOptions" :series="fulfillmentSeries" />
-          </ClientOnly>
-        </section>
-
-        <section class="panel span-4">
-          <div class="panel-header compact">
-            <div>
-              <h6>Payment Methods</h6>
-              <p>Collected by method</p>
-            </div>
-          </div>
-          <ClientOnly>
-            <apexchart type="bar" height="290" :options="paymentOptions" :series="paymentSeries" />
-          </ClientOnly>
-        </section>
-
-        <section class="panel span-4">
-          <div class="panel-header compact">
-            <div>
-              <h6>Financial Breakdown</h6>
-              <p>Subtotal, VAT, shipping, discounts</p>
-            </div>
-          </div>
-          <ClientOnly>
-            <apexchart type="bar" height="300" :options="financialOptions" :series="financialSeries" />
-          </ClientOnly>
-        </section>
+        </Panel>
       </div>
 
-      <div class="dashboard-grid detail-grid">
-        <section class="panel span-7">
-          <div class="panel-header">
-            <div>
-              <h6>Recent Orders</h6>
-              <p>Latest customer transactions</p>
-            </div>
-            <NuxtLink to="/admin/orders/ordersplaced" class="text-primary-600 text-sm fw-semibold">View all</NuxtLink>
+      <div class="dash-grid breakdowns">
+        <Panel v-for="group in breakdowns" :key="group.title" :title="group.title" :source="summary"
+          :subtitle="group.unit + ' · ' + dashboardRanges[range]" :empty="!group.rows.length ? 'No activity in this period.' : ''">
+          <div v-for="row in group.rows" :key="row.name" class="measure">
+            <div class="data-row"><span>{{ row.name }}</span><strong>{{ format(row.value, group.money) }}</strong></div>
+            <div class="scale"><span :style="{ width: group.max ? Math.abs(row.value) / group.max * 100 + '%' : '0%' }" /></div>
           </div>
-
-          <div class="table-responsive dashboard-table">
-            <table class="table mb-0">
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Items</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="recentOrders.length === 0">
-                  <td colspan="5" class="empty-cell">No orders in this view.</td>
-                </tr>
-                <tr v-for="order in recentOrders" :key="order.id">
-                  <td>
-                    <strong>#{{ order.Order_Code }}</strong>
-                    <small>{{ new Date(order.created_at).toLocaleString() }}</small>
-                  </td>
-                  <td>{{ order.customer_name }}</td>
-                  <td>
-                    {{ order.first_product_name || 'Product' }}
-                    <small v-if="Number(order.items_count || 0) > 1">+{{ Number(order.items_count) - 1 }} more</small>
-                  </td>
-                  <td>{{ money(order.Total_Price) }}</td>
-                  <td><span :class="statusPillClass(order.Status)">{{ labelize(order.Status) }}</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="panel span-5">
-          <div class="panel-header">
-            <div>
-              <h6>Top Customers</h6>
-              <p>Highest spend in selected range</p>
-            </div>
-          </div>
-
-          <div class="rank-list">
-            <div v-if="topCustomers.length === 0" class="empty-state">No customer orders in this range.</div>
-            <div v-for="(customer, index) in topCustomers" :key="customer.customer_id || index" class="rank-row">
-              <span class="rank">{{ index + 1 }}</span>
-              <div>
-                <strong>{{ customer.customer_name }}</strong>
-                <small>{{ customer.customer_code }} · {{ compact(customer.total_orders) }} orders</small>
-              </div>
-              <em>{{ money(customer.total_spent) }} OMR</em>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel span-6">
-          <div class="panel-header">
-            <div>
-              <h6>Top Selling Products</h6>
-              <p>Products moving through confirmed order states</p>
-            </div>
-            <NuxtLink to="/admin/product/viewproducts" class="text-primary-600 text-sm fw-semibold">Products</NuxtLink>
-          </div>
-
-          <div class="rank-list product-list">
-            <div v-if="topProducts.length === 0" class="empty-state">No product sales yet.</div>
-            <div v-for="product in topProducts" :key="product.id" class="rank-row">
-              <span class="product-marker"></span>
-              <div>
-                <strong>{{ product.Product_Name }}</strong>
-                <small>{{ compact(product.total_orders) }} orders · {{ compact(product.sold_qty) }} sold</small>
-              </div>
-              <em>{{ money(product.Product_Price) }} OMR</em>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel span-6">
-          <div class="panel-header">
-            <div>
-              <h6>Vendor Performance</h6>
-              <p>Vendor orders, sales, and commission exposure</p>
-            </div>
-            <NuxtLink to="/admin/vendor-orders" class="text-primary-600 text-sm fw-semibold">Vendor orders</NuxtLink>
-          </div>
-
-          <div class="vendor-strip">
-            <div>
-              <span>Vendor Orders</span>
-              <strong>{{ compact(vendorSummary.orders) }}</strong>
-            </div>
-            <div>
-              <span>Vendor Sales</span>
-              <strong>{{ money(vendorSummary.sales) }}</strong>
-            </div>
-            <div>
-              <span>Commission</span>
-              <strong>{{ money(vendorSummary.commission) }}</strong>
-            </div>
-          </div>
-
-          <div class="rank-list vendor-list">
-            <div v-if="(vendorSummary.top_vendors || []).length === 0" class="empty-state">No vendor activity in this range.</div>
-            <div v-for="vendor in vendorSummary.top_vendors || []" :key="vendor.vendor_id || vendor.vendor_code" class="rank-row">
-              <span class="vendor-avatar">{{ String(vendor.vendor_name || 'V').slice(0, 1) }}</span>
-              <div>
-                <strong>{{ vendor.vendor_name }}</strong>
-                <small>{{ vendor.vendor_code }} · {{ compact(vendor.vendor_orders) }} orders</small>
-              </div>
-              <em>{{ money(vendor.total_sales) }} OMR</em>
-            </div>
-          </div>
-        </section>
-
-        <section v-for="block in intentRows" :key="block.title" class="panel span-6">
-          <div class="panel-header">
-            <div>
-              <h6>{{ block.title }}</h6>
-              <p>Includes removed records after soft delete migration</p>
-            </div>
-          </div>
-
-          <div class="intent-list">
-            <div v-if="block.rows.length === 0" class="empty-state">{{ block.empty }}</div>
-            <div v-for="row in block.rows" :key="`${block.title}-${row.product_id}`" class="intent-row">
-              <div>
-                <strong>{{ row.product_name }}</strong>
-                <small>{{ row.product_code }}</small>
-              </div>
-              <div class="intent-metrics">
-                <span>{{ compact(row.total_events) }} events</span>
-                <span>{{ compact(row.active_count) }} active</span>
-                <span>{{ compact(row.removed_count) }} removed</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel span-12">
-          <div class="panel-header">
-            <div>
-              <h6>Stock Watch</h6>
-              <p>Products that need attention first</p>
-            </div>
-          </div>
-
-          <div class="stock-grid">
-            <div v-if="stockReport.length === 0" class="empty-state">No stock data available.</div>
-            <div v-for="stock in stockReport" :key="stock.id" class="stock-card">
-              <div>
-                <strong>{{ stock.Product_Name }}</strong>
-                <small>{{ money(stock.Product_Price) }} OMR</small>
-              </div>
-              <span :class="['stock-badge', stockClass(stock.Product_Stock)]">{{ stockLabel(stock.Product_Stock) }}</span>
-              <div class="stock-bar">
-                <span :style="{ width: `${stockPercent(stock.Product_Stock)}%` }"></span>
-              </div>
-              <em>{{ compact(stock.Product_Stock) }} in stock</em>
-            </div>
-          </div>
-        </section>
+        </Panel>
       </div>
-    </div>
-
-    <div v-else class="permission-empty">
-      <iconify-icon icon="solar:shield-warning-outline" />
-      <h5>Dashboard access is not enabled for your role.</h5>
-    </div>
+      <div class="dash-grid pair">
+        <Panel title="Top customers" :source="summary" :subtitle="'Order value · ' + dashboardRanges[range]"
+          :empty="!summary.data?.top_customers.length ? 'No customer orders in this period.' : ''">
+          <div v-for="(customer, index) in summary.data?.top_customers" :key="customer.customer_id ?? index" class="data-row">
+            <div>{{ customer.customer_name }}<small>{{ customer.customer_code }} · {{ format(customer.total_orders) }} orders</small></div>
+            <strong>OMR {{ format(customer.total_spent, true) }}</strong>
+          </div>
+        </Panel>
+        <Panel title="Top selling products" :source="products" subtitle="All time · Current unit price"
+          :link="destination('product activation')" link-label="Products" :empty="!products.data?.data.length ? 'No product sales yet.' : ''">
+          <div v-for="product in products.data?.data" :key="product.id" class="data-row">
+            <div>{{ product.Product_Name }}<small>{{ format(product.total_orders) }} orders · {{ format(product.sold_qty) }} sold</small></div>
+            <strong>OMR {{ format(product.Product_Price, true) }}</strong>
+          </div>
+        </Panel>
+      </div>
+      <Panel title="Vendor performance" :source="summary" :subtitle="dashboardRanges[range]"
+        :link="destination('vendor orders')" link-label="Vendor orders">
+        <template v-if="vendor">
+          <div class="vendor-overview">
+            <div>Orders<strong>{{ format(vendor.orders) }}</strong></div>
+            <div>Sales<strong>OMR {{ format(vendor.sales, true) }}</strong></div>
+            <div>Commission<strong>OMR {{ format(vendor.commission, true) }}</strong></div>
+          </div>
+          <div v-for="row in vendor.top_vendors" :key="row.vendor_id ?? row.vendor_code" class="data-row">
+            <div>{{ row.vendor_name }}<small>{{ row.vendor_code }} · {{ format(row.vendor_orders) }} orders</small></div>
+            <strong>OMR {{ format(row.total_sales, true) }}</strong>
+          </div>
+        </template>
+      </Panel>
+      <div class="dash-grid pair">
+        <Panel v-for="block in activity" :key="block.name" :title="block.name" :source="intent"
+          :subtitle="dashboardRanges[range]" :empty="!block.rows?.length ? 'No activity in this period.' : ''">
+          <div v-for="row in block.rows" :key="row.product_id" class="data-row">
+            <div>{{ row.product_name }}<small>{{ row.product_code }}</small></div>
+            <div><strong>{{ format(row.total_events) }} events</strong>
+              <small>{{ format(row.active_count) }} active · {{ format(row.removed_count) }} removed</small>
+            </div>
+          </div>
+        </Panel>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.operations-dashboard {
-  background: #f6f8fb;
-  min-height: calc(100vh - 72px);
+.overview {
+  --gap: clamp(16px, 1.35vw, 24px);
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1840px;
+  margin: 0 auto;
+  padding: 25px clamp(16px, 2.2vw, 36px) 36px;
+  color: var(--admin-text);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-
-.dashboard-shell {
+.overview-heading, .range-actions, .date-select, .kpi-label, .comparison,
+.status-layout, .data-row, .list-heading, .vendor-overview {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.dashboard-heading {
   align-items: center;
-  display: flex;
-  gap: 16px;
   justify-content: space-between;
+  gap: 12px;
 }
-
-.dashboard-heading h4 {
-  color: #0f172a;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 0;
-  margin: 4px 0 2px;
-}
-
-.dashboard-heading p,
-.panel-header p,
-.rank-row small,
-.intent-row small,
-.stock-card small {
-  color: #64748b;
+.overview-heading { flex-wrap: wrap; margin-bottom: 3px; }
+.overview h1 {
   margin: 0;
+  color: var(--admin-text);
+  font-weight: 750;
+  font-size: clamp(28px, 2.3vw, 36px) !important;
+  line-height: 1.18 !important;
+  letter-spacing: -1px;
 }
-
-.eyebrow {
-  color: #2563eb;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0;
-  text-transform: uppercase;
+.date-select { position: relative; }
+.date-select select, .reload {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-text);
+  box-shadow: 0 1px 2px rgb(20 53 93 / 5%);
+  border-radius: 10px;
+  height: 44px;
+  font-weight: 500;
 }
-
-.dashboard-actions {
-  display: flex;
-  gap: 10px;
+.date-select select { cursor: pointer; appearance: none; display: block; line-height: 42px; padding: 0 38px 0 44px; font-size: 15px; width: 100%; }
+.date-select i { position: absolute; font-size: 19px; inset-inline-start: 14px; pointer-events: none; }
+.date-select i:last-child { inset-inline-start: auto; inset-inline-end: 12px; }
+.reload { display: grid; place-items: center; width: 46px; font-size: 21px; }
+.reload:hover, .date-select select:hover { border-color: var(--admin-accent); }
+.reload:disabled { opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+  .reload:disabled i { animation: turning 1s linear infinite; }
+  @keyframes turning { to { transform: rotate(360deg); } }
 }
-
-.dashboard-actions .form-select {
-  min-width: 132px;
+.overview :is(button, select):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+.dash-error { color: var(--admin-negative); background: var(--admin-surface); border-radius: 10px; padding: 14px; }
+.dash-error button { color: inherit; font-weight: 600; text-decoration: underline; }
+.dash-grid { display: grid; gap: var(--gap); min-width: 0; }
+.metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: min(var(--gap), 16px); }
+.kpi {
+  container-type: inline-size;
+  padding: 15px clamp(14px, 1.28vw, 22px) 18px;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 15px;
+  box-shadow: 0 2px 5px rgb(33 63 115 / 3%);
 }
-
-.dashboard-alert {
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  border-radius: 8px;
-  color: #9a3412;
-  padding: 12px 14px;
+.kpi-label { font-size: 16px; font-weight: 650; letter-spacing: -.25px; gap: 5px; }
+.kpi-label i {
+  display: grid; flex-shrink: 0; width: 42px; height: 42px; place-items: center;
+  font-size: 23px; font-weight: 400; border-radius: 12px; color: #165ce3; background: #e6efff;
 }
-
-.metric-grid,
-.dashboard-grid,
-.stock-grid {
-  display: grid;
-  gap: 16px;
+.kpi:nth-child(2) i[class*="cart"] { color: #008471; background: #ddf8f3; }
+.kpi:nth-child(3) i[class*="user"] { color: #7040dc; background: #f0eaff; }
+.kpi:nth-child(4) i[class*="bag"] { color: #a05a04; background: #fff3de; }
+.kpi-value {
+  display: block; font-size: clamp(21px, 11.8cqi, 32px); line-height: 1.36;
+  letter-spacing: -.85px; margin: 3px 0 8px; font-weight: 700;
 }
-
-.metric-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.kpi-value.long { font-size: clamp(17px, 9.1cqi, 29px); }
+.kpi-value small { font-size: .68em; color: var(--admin-muted); font-weight: 600; letter-spacing: -.35px; }
+.comparison { justify-content: flex-start; flex-wrap: wrap; gap: 1px 6px; color: var(--admin-muted); font-size: 13px; }
+.comparison b { display: inline-flex; align-items: center; font-weight: 600; }
+.comparison i { font-weight: bold; font-size: 15px; margin-right: 2px; }
+.gain { color: var(--admin-positive); }
+.loss { color: var(--admin-negative); }
+.charts, .operational { grid-template-columns: minmax(0, 1.65fr) minmax(355px, 1fr); }
+.charts > section { min-height: 315px; }
+.status-layout { flex: 1; gap: 6%; container-type: inline-size; }
+.donut {
+  display: grid; place-items: center; width: 46%; aspect-ratio: 1; border-radius: 50%; max-width: 215px;
 }
-
-.metric-card,
-.panel,
-.stock-card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.04);
+.donut div {
+  width: 69%; aspect-ratio: 1; background: var(--admin-surface); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; border-radius: 50%; color: var(--admin-muted);
+  font-size: clamp(11px, 3.2cqi, 14px); text-align: center; line-height: 1.42;
 }
-
-.metric-card {
-  display: grid;
-  gap: 8px;
-  min-height: 150px;
-  padding: 18px;
-  position: relative;
+.donut strong { color: var(--admin-text); font-size: clamp(17px, 6cqi, 27px); letter-spacing: -.6px; max-width: 90%; }
+.status-legend { flex: 1; min-width: 0; }
+.status-entry {
+  display: grid; align-items: center; grid-template-columns: 12px minmax(0,1fr) auto; gap: 9px;
+  font-size: 14px; border-bottom: 1px solid var(--admin-line); padding: 10px 0; line-height: 1.4;
 }
-
-.metric-card span {
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 700;
+.status-entry span { width: 12px; height: 12px; border-radius: 4px; }
+.status-entry strong, .data-row strong, .recent-list strong { font-weight: 600; }
+.caption, .data-row small, .recent-list small { display: block; font-size: 12px; margin-top: 2px; color: var(--admin-muted); }
+.recent-list { width: 100%; table-layout: fixed; color: inherit; border-collapse: collapse; }
+.recent-list th, .list-heading {
+  text-transform: uppercase; font-size: 11.5px; letter-spacing: .65px; color: var(--admin-muted);
+  padding: 7px 0; font-weight: 650; border-bottom: 1px solid var(--admin-border);
 }
-
-.metric-card strong {
-  color: #0f172a;
-  font-size: clamp(22px, 2vw, 30px);
-  font-weight: 800;
-  line-height: 1.1;
+.recent-list td, .data-row {
+  padding: 11px 0; border-bottom: 1px solid var(--admin-line); vertical-align: middle; font-size: 14px; color: var(--admin-text);
 }
-
-.metric-card em,
-.trend-badge {
-  border-radius: 999px;
-  font-style: normal;
-  font-weight: 800;
-  justify-self: start;
-  padding: 5px 9px;
+.recent-list tr:last-child td, .status-entry:last-child, .data-row:last-child { border: 0; }
+.recent-list :is(th, td):not(:last-child) { padding-right: 12px; text-align: left; }
+.recent-list :is(th, td):first-child { width: 30%; }
+.recent-list :is(th, td):nth-child(3) { width: 23%; }
+.recent-list :is(th, td):last-child { text-align: right; width: 22%; font-weight: 600; }
+.recent-list td:last-child small { display: inline; font-weight: 500; }
+.tag {
+  padding: 4px 8px; background: #edf1f6; color: #4c6078; border-radius: 7px; font-size: 12px;
+  line-height: 1.4; font-weight: 600; display: inline-block; max-width: 100%;
 }
-
-.metric-icon {
-  align-items: center;
-  border-radius: 8px;
-  display: inline-flex;
-  font-size: 24px;
-  height: 42px;
-  justify-content: center;
-  width: 42px;
+.tag.status-success { background: #def7ef; color: #07644f; }
+.tag.status-info { background: #e8efff; color: #1e50b5; }
+.tag.status-warning { background: #fff1d9; color: #8b4e07; }
+.tag.status-danger { background: #ffebee; color: #a8223b; }
+.data-row > :last-child { max-width: 50%; text-align: end; flex-shrink: 0; }
+.stock-entry > :last-child { display: flex; align-items: center; gap: 10px; }
+.stock-entry strong { min-width: 2ch; }
+.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.breakdowns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.measure .data-row { border: none; padding: 8px 0 5px; }
+.scale { display: flex; height: 6px; border-radius: 6px; background: var(--admin-line); }
+.scale span { border-radius: inherit; background: #3779fa; }
+.breakdowns > :nth-child(2) .scale span { background: #11ab98; }
+.breakdowns > :nth-child(3) .scale span { background: #9366ee; }
+.vendor-overview { background: var(--admin-bg); border-radius: 10px; color: var(--admin-muted); padding: 15px; flex-wrap: wrap; }
+.vendor-overview div { flex: 1 1 110px; }
+.vendor-overview strong { display: block; font-size: 17px; color: var(--admin-text); margin-top: 3px; }
+@container (max-width: 213px) {
+  .kpi-label { font-size: 14px; }
+  .kpi-label i { width: 34px; height: 34px; font-size: 20px; border-radius: 10px; }
+  .comparison { font-size: 12px; }
 }
-
-.metric-card.revenue .metric-icon { background: #dbeafe; color: #2563eb; }
-.metric-card.orders .metric-icon { background: #dcfce7; color: #16a34a; }
-.metric-card.customers .metric-icon { background: #fef3c7; color: #d97706; }
-.metric-card.average .metric-icon { background: #ffe4e6; color: #e11d48; }
-
-.positive {
-  background: #dcfce7;
-  color: #15803d;
+@media (max-width: 1220px) and (min-width: 1100px), (max-width: 950px) {
+  .charts, .operational { grid-template-columns: minmax(0, 1fr) minmax(305px, .8fr); }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .status-layout { flex-direction: column; justify-content: center; gap: 10px; }
+  .status-legend { width: 100%; flex: 0; }
+  .status-entry { padding: 6px 0; }
 }
-
-.negative {
-  background: #fee2e2;
-  color: #b91c1c;
+@media (max-width: 1290px) and (min-width: 1100px), (max-width: 1020px) {
+  .recent-list :is(th,td):nth-child(3) { width: 28%; }
+  .recent-list :is(th,td):last-child { width: 24%; }
+  .recent-list td:last-child small { display: block; }
 }
-
-.neutral {
-  background: #e2e8f0;
-  color: #475569;
+@media (max-width: 850px) {
+  .charts, .operational, .breakdowns { grid-template-columns: minmax(0, 1fr); }
+  .charts > section { min-height: auto; }
+  .status-layout { flex-direction: row; gap: 6%; }
+  .status-legend { flex: 1; }
+  .status-entry { padding: 10px 0; }
 }
-
-.dashboard-grid {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-}
-
-.panel {
-  overflow: hidden;
-  padding: 18px;
-}
-
-.span-4 { grid-column: span 4; }
-.span-5 { grid-column: span 5; }
-.span-6 { grid-column: span 6; }
-.span-7 { grid-column: span 7; }
-.span-8 { grid-column: span 8; }
-.span-12 { grid-column: span 12; }
-
-.panel-header {
-  align-items: flex-start;
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.panel-header.compact {
-  margin-bottom: 4px;
-}
-
-.panel-header h6 {
-  color: #0f172a;
-  font-size: 16px;
-  font-weight: 800;
-  margin: 0 0 3px;
-}
-
-.dashboard-table {
-  border: 1px solid #edf2f7;
-  border-radius: 8px;
-}
-
-.dashboard-table table {
-  min-width: 760px;
-}
-
-.dashboard-table th {
-  background: #f8fafc;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.dashboard-table td {
-  color: #0f172a;
-  vertical-align: middle;
-}
-
-.dashboard-table small,
-.rank-row small {
-  display: block;
-  font-size: 12px;
-}
-
-.pill,
-.stock-badge {
-  border-radius: 999px;
-  display: inline-flex;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 5px 9px;
-  white-space: nowrap;
-}
-
-.pill.success,
-.stock-badge.success { background: #dcfce7; color: #15803d; }
-.pill.info { background: #e0f2fe; color: #0369a1; }
-.pill.warning,
-.stock-badge.warning { background: #fef3c7; color: #b45309; }
-.pill.danger,
-.stock-badge.danger { background: #fee2e2; color: #b91c1c; }
-.pill.neutral { background: #e2e8f0; color: #475569; }
-
-.rank-list,
-.intent-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.rank-row,
-.intent-row {
-  align-items: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  display: grid;
-  gap: 12px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  padding: 12px;
-}
-
-.rank-row strong,
-.intent-row strong,
-.stock-card strong {
-  color: #0f172a;
-  display: block;
-  font-weight: 800;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rank-row em {
-  color: #0f172a;
-  font-style: normal;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.rank,
-.vendor-avatar {
-  align-items: center;
-  background: #0f172a;
-  border-radius: 8px;
-  color: #fff;
-  display: inline-flex;
-  font-size: 12px;
-  font-weight: 800;
-  height: 34px;
-  justify-content: center;
-  width: 34px;
-}
-
-.product-marker {
-  background: #2563eb;
-  border-radius: 999px;
-  height: 12px;
-  width: 12px;
-}
-
-.vendor-strip {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 14px;
-}
-
-.vendor-strip div {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 10px;
-}
-
-.vendor-strip span {
-  color: #64748b;
-  display: block;
-  font-size: 11px;
-  font-weight: 800;
-  margin-bottom: 4px;
-  text-transform: uppercase;
-}
-
-.vendor-strip strong {
-  color: #0f172a;
-}
-
-.intent-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.intent-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
-.intent-metrics span {
-  background: #fff;
-  border: 1px solid #dbe3ef;
-  border-radius: 999px;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 4px 8px;
-}
-
-.stock-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.stock-card {
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-}
-
-.stock-bar {
-  background: #e2e8f0;
-  border-radius: 999px;
-  height: 8px;
-  overflow: hidden;
-}
-
-.stock-bar span {
-  background: #2563eb;
-  border-radius: inherit;
-  display: block;
-  height: 100%;
-}
-
-.stock-card em {
-  color: #475569;
-  font-style: normal;
-  font-weight: 700;
-}
-
-.empty-cell,
-.empty-state {
-  color: #64748b;
-  padding: 18px;
-  text-align: center;
-}
-
-.permission-empty {
-  align-items: center;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  color: #475569;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  justify-content: center;
-  min-height: 360px;
-}
-
-.permission-empty iconify-icon {
-  color: #f59e0b;
-  font-size: 42px;
-}
-
-@media (max-width: 1199px) {
-  .metric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 640px) {
+  .overview { --gap: 14px; padding-top: 18px; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .metrics { gap: 10px; }
+  .kpi { padding: 12px; border-radius: 12px; }
+  .kpi-value { font-size: clamp(18px, 13cqi, 24px); margin: 8px 0; }
+  .kpi-value.long { font-size: clamp(16px, 11cqi, 23px); }
+  .kpi-value small { font-size: 12px; }
+  .kpi-label { font-size: 13px; min-height: 32px; line-height: 1.25; }
+  .kpi-label i { width: 30px; height: 30px; font-size: 18px; }
+  .comparison { font-size: 12px; line-height: 1.4; }
+  .comparison span { flex-basis: 100%; }
+  .recent-list, .recent-list tbody { display: block; }
+  .recent-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .recent-list tr {
+    display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); gap: 4px 10px;
+    border-top: 1px solid var(--admin-line); padding: 11px 0;
   }
-
-  .span-4,
-  .span-5,
-  .span-6,
-  .span-7,
-  .span-8 {
-    grid-column: span 12;
-  }
-
-  .stock-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .recent-list tr td:nth-child(n) { width: auto; border: 0; padding: 0; font-size: 13px; }
+  .recent-list tr td:nth-child(3) { grid-area: 2/2; text-align: end; }
+  .recent-list tr td:last-child { grid-area: 1/2; }
+  .recent-list td:last-child small { display: inline; }
+  .recent-list tr td:nth-child(2) { color: var(--admin-muted); font-size: 12px; }
+  .recent-list td:nth-child(2) small { display: inline; }
+  .data-row { font-size: 13px; }
 }
-
-@media (max-width: 767px) {
-  .dashboard-heading,
-  .dashboard-actions,
-  .panel-header {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .dashboard-heading h4 {
-    font-size: 22px;
-  }
-
-  .metric-grid,
-  .stock-grid,
-  .vendor-strip {
-    grid-template-columns: 1fr;
-  }
-
-  .panel {
-    padding: 14px;
-  }
-
-  .rank-row,
-  .intent-row {
-    align-items: start;
-    grid-template-columns: 1fr;
-  }
-
-  .rank-row em,
-  .intent-metrics {
-    justify-content: flex-start;
-  }
+@media (max-width: 525px) {
+  .range-actions { width: 100%; }
+  .date-select { flex: 1; }
+  .overview-heading { gap: 16px; }
+  .donut { width: 43%; }
+  .status-entry { font-size: 13px; grid-template-columns: 10px minmax(0,1fr) auto; gap: 6px; }
+  .status-entry span { width: 10px; height: 10px; }
+}
+.kpi-value.wide { font-size: clamp(12px, 9.5cqi, 24px); }
+.kpi-value.wide small { display: block; margin-bottom: 2px; }
+@media (max-width: 380px) {
+  .overview { padding-inline: 12px; }
+  .status-layout { flex-direction: column; gap: 12px; }
+  .donut { width: 54%; }
+  .kpi-label i { width: 26px; height: 26px; font-size: 16px; }
 }
 </style>

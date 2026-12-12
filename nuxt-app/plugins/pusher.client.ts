@@ -7,8 +7,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   const config = useRuntimeConfig()
 
-  // Enable logging - helpful while testing
-  Pusher.logToConsole = true
+  // Order notifications can include customer information.
+  Pusher.logToConsole = false
 
   // You can still hardcode the key if you want,
   // but config.public.pusherKey is cleaner if you set it in nuxt.config.ts
