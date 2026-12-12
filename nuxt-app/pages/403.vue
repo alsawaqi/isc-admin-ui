@@ -15,18 +15,19 @@ const allowedPath = computed(() => {
   return getAdminLandingPath(auth.permissions)
 })
 
-const hasAllowedPath = computed(() => allowedPath.value !== '/403')
+const hasAllowedPath = computed(() => auth.profileVerified && allowedPath.value !== '/403')
 
 const allowedLabel = computed(() => {
   return `Go to ${getAdminLandingLabel(auth.permissions)}`
 })
 
 onMounted(async () => {
-  if (!auth.permissions.length && auth.token) {
+  const token = auth.token
+  if (!auth.profileVerified && token) {
     try {
       await auth.fetchUser()
     } catch {
-      auth.logout()
+      if (auth.token === token) auth.logout()
     }
   }
 })

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useNuxtApp, useRoute } from '#imports'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import AdminNavEntry from '~/components/AdminNavEntry.vue'
 import { useAuth } from '~/stores/auth'
 import { activeAdminDestination, type AdminNavSection } from '~/utils/adminNavigation'
 import { getAdminLandingPath } from '~/utils/adminAccess'
+import { canReceiveOrderAlerts, connectOrderDevice, disconnectOrderDevice } from '~/utils/adminOrderAlerts'
 
 const props = defineProps<{ sections: AdminNavSection[] }>()
 const emit = defineEmits<{ close: [], 'toggle-collapse': [], logout: [] }>()
@@ -25,7 +26,7 @@ const prompt = ref<HTMLDialogElement | null>(null)
 const showPrompt = ref(false)
 const isEnabling = ref(false)
 const errorMessage = ref('')
-const canReceiveOrders = computed(() => auth.permissions.includes('orders placed'))
+const canReceiveOrders = computed(() => canReceiveOrderAlerts(auth.permissions))
 
 // Collect basic device info from browser
 const parseBrowserInfo = (ua: string) => {
@@ -118,97 +119,84 @@ const buildDevicePayload = (deviceId: string) => {
     browser_version: browser.version,
     os_name: os.name || platform,
     os_version: os.version,
-    user_agent: ua,
+    user_agent: ua.slice(0, 1024),
   }
 }
 
-const deviceRequests = new AbortController()
-onBeforeUnmount(() => deviceRequests.abort())
+let deviceRequests = new AbortController()
+
+function registerDevice(mode: 'enable' | 'migrate', signal: AbortSignal) {
+  return connectOrderDevice($beams, mode, signal, async (deviceId) => {
+    const { data } = await $axios.post('/api/notification-devices', buildDevicePayload(deviceId), {
+      signal, timeout: 10000,
+    })
+    return data
+  })
+}
 
 async function enableNotifications() {
-  const session = auth.token
-  const stillAllowed = () => !deviceRequests.signal.aborted && auth.token === session && canReceiveOrders.value
   if (isEnabling.value) return
-  if (!session || !stillAllowed()) {
+  const { signal } = deviceRequests
+  if (signal.aborted || !auth.token || !canReceiveOrders.value) {
     errorMessage.value = 'You do not have permission to enable order notifications.'
-    return
-  }
-  if (!$beams) {
-    errorMessage.value = 'Notifications are unavailable. Please try again later.'
     return
   }
 
   isEnabling.value = true
   errorMessage.value = ''
   try {
-    await $beams.start()
-    const deviceId = await $beams.getDeviceId()
-    if (!stillAllowed()) return
-    if (!deviceId) {
-      errorMessage.value = 'Could not register this device for notifications.'
-      return
-    }
-
-    await $beams.addDeviceInterest('admins')
-    if (!stillAllowed()) return
-    try {
-      await $axios.post('/api/notification-devices', buildDevicePayload(deviceId), {
-        signal: deviceRequests.signal, timeout: 10000,
-      })
-    } catch {
-      if (!stillAllowed()) return
-      // The push subscription works independently of the device list.
-      console.warn('Unable to register the notification device in the admin device list.')
-    }
-    prompt.value?.close()
+    await registerDevice('enable', signal)
+    if (!signal.aborted) prompt.value?.close()
   } catch {
-    errorMessage.value = 'Could not enable notifications. Please check your browser permissions.'
+    if (!signal.aborted) errorMessage.value = 'Could not enable notifications. Please check your browser permissions.'
   } finally {
-    // Finish the pending Beams operation before removing a revoked subscription.
-    if (!canReceiveOrders.value) await disableNotificationsOnThisBrowser(session)
-    isEnabling.value = false
-  }
-}
-
-async function disableNotificationsOnThisBrowser(session: string) {
-  if (!$beams) return
-  try {
-    const deviceId = await $beams.getDeviceId()
-    if (!deviceId || canReceiveOrders.value || (auth.token && auth.token !== session)) return
-    await $beams.stop()
-    if (deviceRequests.signal.aborted || auth.token !== session) return
-    await $axios.post('/api/notification-devices/disable', { device_id: deviceId }, { signal: deviceRequests.signal })
-  } catch {
-    if (deviceRequests.signal.aborted) return
-    console.warn('Unable to disable order notifications on this browser.')
+    if (!signal.aborted) isEnabling.value = false
   }
 }
 
 onMounted(() => {
-  if (!('Notification' in window)) return
-  // The layout persists across routes. Each navigation can refresh this permission.
-  watch(canReceiveOrders, async allowed => {
-    if (!allowed) {
-      prompt.value?.close()
-      showPrompt.value = false
-      if (auth.token && !isEnabling.value) await disableNotificationsOnThisBrowser(auth.token)
-      return
+  if (!('Notification' in window) || !$beams) return
+  // React before a sign-out redirect unmounts the layout. Device cleanup runs in the
+  // background, without sending requests using a missing or replacement token.
+  watch([() => auth.user && auth.token, canReceiveOrders], ([session, allowed], [previous], onCleanup) => {
+    deviceRequests = new AbortController()
+    const { signal } = deviceRequests
+    onCleanup(() => deviceRequests.abort())
+    isEnabling.value = false
+    prompt.value?.close()
+    showPrompt.value = false
+
+    if (previous && previous !== session) {
+      void disconnectOrderDevice($beams).catch(() => console.warn('Unable to clear browser order alerts.'))
     }
-    if (Notification.permission === 'default') {
+    if (!session) return
+    if (!allowed || Notification.permission === 'denied') {
+      void disconnectOrderDevice($beams, async deviceId => {
+        if (signal.aborted) return
+        await $axios.post('/api/notification-devices/disable', { device_id: deviceId }, { signal, timeout: 10000 })
+      }).catch(() => {
+        if (!signal.aborted) console.warn('Unable to disable browser order alerts.')
+      })
+    } else if (Notification.permission === 'granted') {
+      void registerDevice('migrate', signal).catch(() => {
+        if (!signal.aborted) console.warn('Unable to refresh browser order alerts.')
+      })
+    } else {
       errorMessage.value = ''
       showPrompt.value = true
-      await nextTick()
-      if (canReceiveOrders.value) prompt.value?.showModal()
+      nextTick(() => {
+        if (!signal.aborted) prompt.value?.showModal()
+      })
     }
-  }, { immediate: true })
+  }, { immediate: true, flush: 'sync' })
 })
 </script>
 
 <template>
   <div class="admin-rail">
     <div class="rail-header">
-      <NuxtLink class="rail-brand" :to="landing" :prefetch="false" @click="emit('close')">
-        <span>ISC</span> Admin
+      <NuxtLink class="rail-brand" :to="landing" prefetch-on="interaction" @click="emit('close')">
+        <img src="/logo.jpg" width="86" height="42" alt="ISC"> Admin
       </NuxtLink>
       <button
         type="button"
@@ -301,18 +289,14 @@ onMounted(() => {
   padding: 15px 10px 15px 22px;
 }
 .rail-brand { font-size: 19px; font-weight: 600; gap: 10px; }
-.rail-brand span {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 39px;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: inherit;
+.rail-brand img {
+  display: block;
+  width: 86px;
+  height: 42px;
+  padding: 3px 5px;
+  object-fit: contain;
+  border-radius: 11px;
+  background: #fff;
 }
 .rail-header button {
   height: 42px;

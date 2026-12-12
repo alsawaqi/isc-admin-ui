@@ -1,4 +1,4 @@
-import { defineNuxtRouteMiddleware, useAuth, navigateTo, useNuxtApp } from '#imports'
+import { defineNuxtRouteMiddleware, useAuth, navigateTo, preloadRouteComponents, useNuxtApp } from '#imports'
 import { getAdminLandingPath } from '~/utils/adminAccess'
 
 export default defineNuxtRouteMiddleware(async (to) => {
@@ -11,28 +11,34 @@ export default defineNuxtRouteMiddleware(async (to) => {
   auth.hydrateFromStorage()
   const token = auth.token
 
-  if (to.path.startsWith('/admin')) {
-    if (!token) return redirect('/')
+  const adminRoute = to.path.startsWith('/admin')
+  if (!adminRoute && to.path !== '/') return
+  if (!token) return adminRoute ? redirect('/') : undefined
 
-    try {
-      await auth.fetchUser()
-
-      if (to.path === '/admin' || to.path === '/admin/') {
-        const landingPath = getAdminLandingPath(auth.permissions)
-        if (landingPath !== '/admin') return redirect(landingPath)
-      }
-    } catch {
-      if (auth.token === token) auth.logout()
-      return redirect('/')
-    }
+  // Warm only the page module of a previously verified destination. Rendering
+  // and page reads still wait for the server and the permission middleware.
+  const permission = to.meta.permission
+  if (adminRoute && !nuxtApp.isHydrating && auth.profileVerified &&
+    typeof permission === 'string' && auth.permissions.includes(permission)) {
+    void preloadRouteComponents(to.path).catch(() => {
+      // Normal route loading can retry if this speculative request failed.
+    })
   }
 
-  if (to.path === '/' && token) {
-    try {
-      await auth.fetchUser()
-      return redirect(getAdminLandingPath(auth.permissions))
-    } catch {
-      if (auth.token === token) auth.logout()
+  try {
+    const verified = await auth.fetchUser()
+    if (!verified || auth.token !== token) {
+      // An expired token must still leave a protected page during hydration.
+      if (!auth.token) return adminRoute ? redirect('/') : undefined
+      return false
     }
+    if (to.path === '/' || to.path === '/admin' || to.path === '/admin/') {
+      const landingPath = getAdminLandingPath(auth.permissions)
+      if (to.path === '/' || landingPath !== '/admin') return redirect(landingPath)
+    }
+  } catch {
+    if (auth.token && auth.token !== token) return false
+    if (auth.token === token) auth.logout()
+    if (adminRoute) return redirect('/')
   }
 })

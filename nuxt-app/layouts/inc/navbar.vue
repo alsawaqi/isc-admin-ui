@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAuth } from '~/stores/auth'
 import type { AdminNavSection } from '~/utils/adminNavigation'
 import { searchAdminPages } from '~/utils/adminPageSearch'
+import { canReceiveOrderAlerts } from '~/utils/adminOrderAlerts'
 
 const props = defineProps<{ sections: AdminNavSection[]; collapsed: boolean }>()
 const emit = defineEmits<{ open: []; expand: [] }>()
@@ -96,7 +97,7 @@ const marking = ref(false)
 const loadFailed = ref(false)
 const markFailed = ref(false)
 let version = 0
-const requests = new AbortController()
+let requests = new AbortController()
 
 useHead(() => ({ title: unread.value ? `(${unread.value}) ISC Admin` : 'ISC Admin' }))
 
@@ -112,6 +113,7 @@ function timeAgo(iso: string | null) {
 }
 
 async function fetchNotifications() {
+  if (!auth.token || requests.signal.aborted) return
   const current = ++version
   fetching.value = true
   loadFailed.value = false
@@ -127,12 +129,14 @@ async function fetchNotifications() {
 }
 
 async function markAllRead() {
-  if (marking.value || !unread.value) return
+  const { signal } = requests
+  if (signal.aborted || marking.value || !unread.value) return
   const current = version
   marking.value = true
   markFailed.value = false
   try {
-    await $axios.post('/api/notifications/mark-as-read', undefined, { signal: requests.signal, timeout: 15000 })
+    await $axios.post('/api/notifications/mark-as-read', undefined, { signal, timeout: 15000 })
+    if (signal.aborted) return
     // An order may have arrived during the update. Let the server decide which ones are read.
     if (version !== current || fetching.value) await fetchNotifications()
     else {
@@ -140,17 +144,18 @@ async function markAllRead() {
       notices.value.forEach(item => { item.read_at ??= now })
     }
   } catch {
-    markFailed.value = true
+    if (!signal.aborted) markFailed.value = true
   } finally {
-    marking.value = false
+    if (!signal.aborted) marking.value = false
   }
 }
 
 async function toggleNotifications() {
   if (panel.value === 'notifications') return closePanels()
   panel.value = 'notifications'
+  const { signal } = requests
   await fetchNotifications()
-  if (panel.value === 'notifications' && !loadFailed.value && !fetching.value && !requests.signal.aborted) await markAllRead()
+  if (panel.value === 'notifications' && !loadFailed.value && !fetching.value && !signal.aborted) await markAllRead()
 }
 
 const signingOut = ref(false)
@@ -177,20 +182,32 @@ onMounted(() => {
   document.addEventListener('keydown', focusSearch)
   document.addEventListener('pointerdown', dismiss)
   document.addEventListener('focusin', dismiss)
-  watch(() => auth.permissions.includes('orders placed'), (allowed, _, onCleanup) => {
-    if (!allowed) return
-    const channel = $pusher?.subscribe('orders')
-    channel?.bind('order.placed', fetchNotifications)
+  watch([() => auth.user && auth.token, () => canReceiveOrderAlerts(auth.permissions)], ([session, allowed], _, onCleanup) => {
+    // Never reuse the previous account's inbox or cached order details after access changes.
+    notices.value = []
+    fetching.value = false
+    marking.value = false
+    markFailed.value = false
+    loadFailed.value = false
+    if (!session) return
+    requests = new AbortController()
     onCleanup(() => {
-      channel?.unbind('order.placed', fetchNotifications)
-      $pusher?.unsubscribe('orders')
+      ++version
+      requests.abort()
     })
-  }, { immediate: true })
-  void fetchNotifications()
+    void fetchNotifications()
+    if (allowed) {
+      const channel = $pusher?.subscribe('orders')
+      channel?.bind('order.placed', fetchNotifications)
+      onCleanup(() => {
+        channel?.unbind('order.placed', fetchNotifications)
+        $pusher?.unsubscribe('orders')
+      })
+    }
+  }, { immediate: true, flush: 'sync' })
 })
 
 onBeforeUnmount(() => {
-  requests.abort()
   document.removeEventListener('keydown', focusSearch)
   document.removeEventListener('pointerdown', dismiss)
   document.removeEventListener('focusin', dismiss)

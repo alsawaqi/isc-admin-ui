@@ -23,7 +23,7 @@ watch([active, () => props.activeTo], ([onPath]) => {
       class="side-link"
       :class="{ selected: active }"
       :to="item.to"
-      :prefetch="false"
+      prefetch-on="interaction"
       :aria-current="active ? 'page' : undefined"
       @click="emit('select')"
     >

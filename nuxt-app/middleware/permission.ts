@@ -1,11 +1,11 @@
 import { defineNuxtRouteMiddleware, navigateTo } from '#imports'
 import { useAuth } from '~/stores/auth'
 
-export default defineNuxtRouteMiddleware(async (to) => {
+export default defineNuxtRouteMiddleware((to) => {
   if (!import.meta.client) return
 
   const auth = useAuth()
-  if (!auth.token) {
+  if (!auth.token || !auth.profileVerified) {
     return navigateTo('/')
   }
 
@@ -16,24 +16,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
       ? [metaPermission]
       : []
 
-  if (!requiredPermissions.length) return
-
-  try {
-    if (!auth.permissions.length) {
-      await auth.fetchUser()
-    }
-
-    const missingPermissions = requiredPermissions.filter(
-      (permission) => !auth.permissions.includes(permission),
-    )
-
-    if (missingPermissions.length) {
-      return navigateTo({
-        path: '/403',
-        query: { from: to.fullPath },
-      })
-    }
-  } catch {
-    return navigateTo('/')
+  // The global guard has already validated this profile. An empty permission
+  // list is a valid response, not a reason to fetch the same profile again.
+  if (requiredPermissions.some(permission => !auth.permissions.includes(permission))) {
+    return navigateTo({ path: '/403', query: { from: to.fullPath } })
   }
 })
