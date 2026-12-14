@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '~/components/admin/orders/order-layout.css'
+import { adminStatusClass, adminStatusLabel } from '~/utils/adminAccessibility.js'
   import { definePageMeta, useNuxtApp,} from '#imports'
 import { ref, onMounted, watch, reactive } from 'vue'
 
@@ -251,14 +252,8 @@ onMounted(async() => {
 
                   <!-- status badge -->
                   <td data-label="Status" class="py-2 px-3">
-                    <span class="badge rounded-pill" :class="{
-                      'bg-warning text-dark': order.Status === 'pending',
-                      'bg-success': ['paid', 'completed'].includes(order.Status),
-                      'bg-primary': order.Status === 'shipped',
-                      'bg-danger': ['cancelled', 'failed'].includes(order.Status),
-                      'bg-secondary': !['pending', 'paid', 'completed', 'shipped', 'cancelled', 'failed'].includes(order.Status)
-                    }">
-                      {{ order.Status }}
+                    <span class="order-status" :class="adminStatusClass(order.Status)">
+                      {{ adminStatusLabel(order.Status) }}
                     </span>
                   </td>
 
@@ -274,7 +269,7 @@ onMounted(async() => {
                   <!-- actions -->
                   <td data-label="Action" class="py-2 px-3">
                     <div class="d-flex justify-content-center gap-2">
-                      <NuxtLink :to="`/admin/orders/${order.id}`" class="btn btn-sm btn-success px-3">View</NuxtLink>
+                      <NuxtLink :to="`/admin/orders/${order.id}`" class="btn btn-sm btn-primary px-3" :aria-label="`View order ${order.Order_Code || order.id}`">View</NuxtLink>
 
                     </div>
                   </td>
@@ -333,3 +328,19 @@ onMounted(async() => {
   </div>
 
 </template>
+
+<style scoped>
+.order-status {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: var(--admin-tint);
+  color: var(--admin-text);
+}
+.order-status.status-success { background: #def7ef; color: #07644f; }
+.order-status.status-info { background: #e8efff; color: #1e50b5; }
+.order-status.status-warning { background: #fff1d9; color: #8b4e07; }
+.order-status.status-danger { background: #ffebee; color: #a8223b; }
+</style>

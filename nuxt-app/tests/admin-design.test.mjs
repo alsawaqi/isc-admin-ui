@@ -21,3 +21,11 @@ test('the category editor resets the selected file and blocks duplicate submissi
   assert.match(editor, /<button type="submit"[^>]+:disabled="isSubmit"/)
   assert.doesNotMatch(editor, /:disable="/)
 })
+
+test('new product category prompts match the numeric initial selection at each level', async () => {
+  const form = await source('pages/admin/product/index.vue')
+  for (const name of ['Category', 'Subcategory', 'Sub-subcategory']) {
+    assert.ok(form.includes(`<option disabled :value="0">Select ${name}</option>`))
+  }
+  assert.ok(form.includes('aria-current="steps === index + 1'))
+})

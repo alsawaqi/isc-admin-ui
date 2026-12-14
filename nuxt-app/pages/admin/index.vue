@@ -294,7 +294,7 @@ const breakdowns = computed(() => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
   align-items: stretch;
-  gap: 10px;
+  gap: min(var(--gap), 16px);
 }
 .shortcuts a {
   display: flex;
@@ -315,7 +315,7 @@ const breakdowns = computed(() => {
 .shortcuts a:is(:hover,:focus-visible) { border-color: var(--admin-accent); background: var(--admin-tint); }
 .shortcuts a:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
 @media (max-width: 850px) {
-  .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .shortcuts a { font-size: 13px; padding-inline: 10px; gap: 7px; }
   .shortcuts a:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .shortcuts i:last-child { display: none; }
@@ -384,7 +384,6 @@ const breakdowns = computed(() => {
 }
 .status-entry span { width: 10px; height: 10px; border-radius: 50%; }
 .status-entry small { grid-column: 2 / -1; font-size: 12px; color: var(--admin-muted); }
-.status-entry:last-child { border-bottom: 0; }
 .status-entry strong, .data-row strong, .recent-list strong { font-weight: 600; }
 .caption, .data-row small, .recent-list small { display: block; font-size: 12px; margin-top: 2px; color: var(--admin-muted); }
 .recent-list { width: 100%; table-layout: fixed; color: inherit; border-collapse: collapse; }
@@ -503,7 +502,7 @@ const breakdowns = computed(() => {
   .charts, .breakdowns { grid-column: 1; }
   .operational { grid-column: 2; grid-row: span 2; }
   .breakdowns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .metrics { gap: var(--gap); }
+  .metrics, .shortcuts { gap: var(--gap); }
   .charts, .operational { align-items: stretch; }
 }
 </style>

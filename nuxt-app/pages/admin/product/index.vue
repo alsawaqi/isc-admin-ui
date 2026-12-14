@@ -24,6 +24,7 @@ const { getProductBrands } = useProductsBrands();
 
 // Steps: 1 = details, 2 = bulk prices (optional), 3 = images + submit, 4 = specifications
 const steps = ref(1);
+const productSteps = ['Product details', 'Bulk prices', 'Images', 'Specifications']
 
 // Bulk price tiers (optional quantity-based pricing), posted after the product is created.
 const bulkTiers = ref<BulkTierRow[]>([]);
@@ -527,7 +528,7 @@ onMounted(async () => {
   <div class="dashboard-main-body">
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
-      <h6 class="fw-semibold mb-0" style="color: #8b5676">Create Products</h6>
+      <h6 class="fw-semibold mb-0" style="color: #8b5676">Create product</h6>
       <ul class="d-flex align-items-center gap-2">
         <li class="fw-medium">
           <NuxtLink to="/admin" class="d-flex align-items-center gap-1 hover-text-primary">
@@ -536,17 +537,24 @@ onMounted(async () => {
           </NuxtLink>
         </li>
         <li>-</li>
-        <li class="fw-medium">Creating Products</li>
+        <li class="fw-medium">Product Master</li>
       </ul>
     </div>
 
     <div class="row gy-4">
       <div class="col-lg-12">
         <div class="card">
-          <div class="card-header">
-            <h5 class="card-title mb-0">Create a product for id number <span v-if="loadingProducts">loading...</span>
-              <span v-else>{{ product_id }}</span>
-            </h5>
+          <ol class="product-steps" aria-label="Create product">
+            <li v-for="(name, index) in productSteps" :key="name"
+                :aria-current="steps === index + 1 ? 'step' : undefined" :class="{ complete: steps > index + 1 }">
+              <span>{{ index + 1 }}</span>{{ name }}
+            </li>
+          </ol>
+          <div class="product-progress" role="status">
+            <strong>Step {{ steps }} of {{ productSteps.length }}</strong>
+            <span v-if="steps === 4">Product #{{ product_id }} saved. Add the specification values below.</span>
+            <span v-else-if="steps === 3">Save the product to continue to specifications.</span>
+            <span v-else-if="!loadingProducts && product_id">Proposed product ID #{{ product_id }}</span>
           </div>
 
 
@@ -565,8 +573,8 @@ onMounted(async () => {
                     <span class="icon">
                       <iconify-icon icon="carbon:category"></iconify-icon>
                     </span>
-                    <select class="form-select" v-model="form.product_department_id" required>
-                      <option disabled value="">Select Category</option>
+                    <select aria-label="Category" class="form-select" v-model="form.product_department_id" required>
+                      <option disabled :value="0">Select Category</option>
                       <option v-for="dept in departments" :key="dept.id" :value="dept.id">
                         {{ dept.Product_Department_Name }}
                       </option>
@@ -581,8 +589,8 @@ onMounted(async () => {
                     <span class="icon">
                       <iconify-icon icon="carbon:subcategory"></iconify-icon>
                     </span>
-                    <select class="form-select" v-model="form.product_sub_department_id" required>
-                      <option disabled value="">Select Subcategory</option>
+                    <select aria-label="Subcategory" class="form-select" v-model="form.product_sub_department_id" required>
+                      <option disabled :value="0">Select Subcategory</option>
                       <option v-for="sub in subDepartments" :key="sub.id" :value="sub.id">
                         {{ sub.Sub_Department_Name }}
                       </option>
@@ -597,8 +605,8 @@ onMounted(async () => {
                     <span class="icon">
                       <iconify-icon icon="mdi:subdirectory-arrow-right"></iconify-icon>
                     </span>
-                    <select class="form-select" v-model="form.product_sub_sub_department_id" required>
-                      <option disabled value="">Select Sub-subcategory</option>
+                    <select aria-label="Sub-subcategory" class="form-select" v-model="form.product_sub_sub_department_id" required>
+                      <option disabled :value="0">Select Sub-subcategory</option>
                       <option v-for="subsub in subSubDepartments" :key="subsub.id" :value="subsub.id">
                         {{ subsub.Product_Sub_Sub_Department_Name }}
                       </option>
@@ -662,13 +670,13 @@ onMounted(async () => {
                       <iconify-icon icon="mdi:barcode"></iconify-icon>
                     </span>
                     <input type="text" v-model="form.product_sku" class="form-control"
-                      placeholder="Enter Product Sku" />
+                      placeholder="Enter product SKU" />
                   </div>
                 </div>
 
                 <!-- In House Barcode -->
                 <div class="col-12 col-md-6">
-                  <label class="form-label fw-semibold">In House Barcode</label>
+                  <label class="form-label fw-semibold">In-house barcode</label>
                   <div class="icon-field">
                     <span class="icon">
                       <iconify-icon icon="mdi:barcode"></iconify-icon>
@@ -963,7 +971,7 @@ onMounted(async () => {
               @click.prevent="submitForm()" v-if="steps === 3" :disabled="loading">
               <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status"
                 aria-hidden="true"></span>
-              Submit
+              Save product and continue
             </button>
 
 
@@ -1021,3 +1029,45 @@ onMounted(async () => {
 
 
 </template>
+
+<style scoped>
+.product-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-block-end: 1px solid var(--admin-line);
+}
+.product-steps li, .product-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  color: var(--admin-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.product-steps span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  border: 1px solid var(--admin-border);
+  border-radius: 50%;
+}
+.product-steps .complete { color: var(--admin-positive); }
+.product-steps [aria-current] {
+  color: var(--admin-accent);
+  background: var(--admin-tint);
+  box-shadow: inset 0 -3px currentColor;
+}
+.product-steps [aria-current] span { background: #2059bf; border-color: #2059bf; color: white; }
+.product-progress { flex-wrap: wrap; padding-block: 12px; font-weight: 400; font-size: 13px; }
+.product-progress strong { color: var(--admin-text); }
+@media (max-width: 880px) {
+  .product-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .product-steps li { padding: 10px; font-size: 13px; gap: 6px; overflow-wrap: anywhere; }
+  .product-progress { padding: 10px; gap: 4px 10px; }
+}
+</style>
