@@ -107,7 +107,7 @@ async function login() {
   display: grid;
   place-items: center;
   background: #0b2545;
-  background-image: linear-gradient(90deg, #06192e90, transparent 80%), url('/industrial-motor.webp');
+  background-image: linear-gradient(90deg, #06192e90, transparent 80%), url('/industrial-motor.webp?v=deebfa8');
   background-position: 65% center;
   background-size: cover;
   padding: 18px;

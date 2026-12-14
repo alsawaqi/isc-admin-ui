@@ -3,7 +3,7 @@
   font-family: 'Barlow Condensed';
   font-weight: 700;
   font-display: swap;
-  src: url('/fonts/barlow-condensed-700.woff2') format('woff2');
+  src: url('/fonts/barlow-condensed-700.woff2?v=deebfa8') format('woff2');
 }
 :where(.admin-workspace, .sign-in) {
   --isc-face: 'Barlow Condensed', 'Arial Narrow', sans-serif;
