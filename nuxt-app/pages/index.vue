@@ -106,7 +106,10 @@ async function login() {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  background: #f3f6fa;
+  background: #0b2545;
+  background-image: linear-gradient(90deg, #06192e90, transparent 80%), url('/industrial-motor.webp');
+  background-position: 65% center;
+  background-size: cover;
   padding: 18px;
   color: #16263b;
 }
@@ -117,12 +120,17 @@ section {
   padding: clamp(22px, 5vw, 42px);
   border: 1px solid #dce4ed;
   box-shadow: 0 12px 36px #183e6410;
-  border-radius: 18px;
+  border-radius: 4px;
+  border-top: 5px solid #2059bf;
 }
-#sign-in-title { margin: 24px 0; font-size: 26px !important; line-height: 1.25; color: inherit; }
+@media (min-width: 860px) {
+  .sign-in { justify-items: start; padding-inline-start: clamp(60px, 10vw, 280px); }
+}
+#sign-in-title { margin: 24px 0; font-family: var(--isc-face); text-transform: uppercase; font-size: 32px !important; line-height: 1.25; color: inherit; }
 form { display: grid; gap: 18px; }
 label, button { font-size: 14px; font-weight: 500; }
 .form-control {
+  border-radius: 3px;
   margin-top: 6px;
   min-height: 48px;
   font-size: 16px;
@@ -138,7 +146,7 @@ label, button { font-size: 14px; font-weight: 500; }
 .options button { color: #184ead; }
 .options input { accent-color: #2052b9; width: 17px; height: 17px; }
 p { background: #eef5ff; color: #264569; font-size: 14px; padding: 12px; border-radius: 8px; margin: 0; }
-.btn { background: #1d55bd; border-color: #1d55bd; min-height: 48px; font-size: 16px; }
+.btn { border-radius: 3px; background: #1d55bd; border-color: #1d55bd; min-height: 48px; font-size: 16px; }
 .btn:hover { background: #174594; }
 :focus-visible { outline: 3px solid #4b83df; outline-offset: 2px; }
 </style>

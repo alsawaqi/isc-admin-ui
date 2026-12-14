@@ -24,7 +24,8 @@ watch([activeTo, () => props.sections], revealActivePage, { flush: 'post' })
   <div class="admin-rail">
     <div class="rail-header">
       <NuxtLink class="rail-brand" :to="landing" prefetch-on="interaction" @click="emit('close')">
-        <img src="/logo.jpg" width="86" height="42" alt="ISC"> Admin
+        <img src="/logo.jpg" width="86" height="42" alt="ISC">
+        <span>Admin</span>
       </NuxtLink>
       <button
         type="button"
@@ -76,7 +77,7 @@ watch([activeTo, () => props.sections], revealActivePage, { flush: 'post' })
   width: 100%;
   display: flex;
   flex-direction: column;
-  background: #101c32;
+  background: var(--rail-ink);
   color: #f7faff;
   color-scheme: dark;
 }
@@ -85,7 +86,7 @@ watch([activeTo, () => props.sections], revealActivePage, { flush: 'post' })
   color: inherit;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: 3px;
   font-family: inherit;
   text-decoration: none;
   display: flex;
@@ -100,16 +101,24 @@ watch([activeTo, () => props.sections], revealActivePage, { flush: 'post' })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 15px 10px 15px 22px;
+  padding: 14px 10px 14px 18px;
+  min-height: 72px;
+  border-block-end: 1px solid #345275;
+  background: #081c35;
 }
-.rail-brand { font-size: 19px; font-weight: 600; gap: 10px; }
+.rail-brand { gap: 12px; }
+.rail-brand span {
+  font: 700 21px/1.2 var(--isc-face);
+  text-transform: uppercase;
+  letter-spacing: .055em;
+}
 .rail-brand img {
   display: block;
   width: 86px;
   height: 42px;
   padding: 3px 5px;
   object-fit: contain;
-  border-radius: 11px;
+  border-radius: 3px;
   background: #fff;
 }
 .rail-header button {
@@ -125,17 +134,27 @@ watch([activeTo, () => props.sections], revealActivePage, { flush: 'post' })
   overscroll-behavior: contain;
   scrollbar-color: #435574 transparent;
   scrollbar-width: thin;
-  padding: 20px 11px 16px;
+  padding: 18px 10px 12px;
 }
-.rail-section + .rail-section { margin-top: 22px; }
+.rail-section + .rail-section { margin-top: 18px; }
 .rail-title {
-  color: #aac4e4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #b1c9e8;
   padding: 0 13px 10px;
   font-weight: 700;
   font-size: 12px;
   line-height: 18px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+.rail-title::after {
+  content: "";
+  flex: 1;
+  height: 5px;
+  background: var(--admin-rule);
+  opacity: .4;
 }
 .rail-section ul { margin: 0; padding: 0; list-style: none; }
 .rail-footer { padding: 0 11px max(10px, env(safe-area-inset-bottom)); }

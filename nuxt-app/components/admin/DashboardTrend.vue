@@ -90,9 +90,9 @@ const options = computed<ApexOptions>(() => ({
 .trend-content { min-width: 0; }
 .chart-heading, .day-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 h2 { font-size: 19px !important; line-height: 1.3 !important; color: var(--admin-text); font-weight: 700; letter-spacing: -.4px; margin: 0; }
-.chart-toggle { border: 1px solid var(--admin-border); display: flex; padding: 2px; border-radius: 9px; }
-.chart-toggle button { background: transparent; padding: 6px 14px; font-size: 13px; color: var(--admin-muted); font-weight: 600; line-height: 1.5; border-radius: 7px; }
-.chart-toggle button[aria-pressed="true"] { background: #165de8; color: white; }
+.chart-toggle { border: 1px solid var(--admin-border); display: flex; padding: 2px; border-radius: 3px; }
+.chart-toggle button { background: transparent; padding: 6px 14px; font-size: 13px; color: var(--admin-muted); font-weight: 600; line-height: 1.5; border-radius: 2px; }
+.chart-toggle button[aria-pressed="true"] { background: #2059bf; color: white; }
 .chart-toggle button:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
 .trend-caption, summary, .empty-chart { font-size: 13px; color: var(--admin-muted); margin: 6px 0 0; }
 .trend-caption strong { color: var(--admin-text); font-weight: 600; }

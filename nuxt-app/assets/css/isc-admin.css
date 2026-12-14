@@ -1,0 +1,114 @@
+/* ISC headings use the same locally hosted face as the catalogue. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-700.woff2') format('woff2');
+}
+:where(.admin-workspace, .sign-in) {
+  --isc-face: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+@media screen {
+  #admin-content :is(.overview h1, .catalogue .heading h1, .dashboard-main-body > .d-flex.mb-24 > h6)::before,
+  .sign-in #sign-in-title::before {
+    content: "";
+    display: inline-block;
+    width: .5em;
+    height: .77em;
+    margin-inline: .12em .42em;
+    transform: skew(-24deg);
+    border-inline: .18em solid var(--admin-accent, #2059bf);
+  }
+  #admin-content :is(.chart-heading, .dash-header) h2 {
+    border-inline-start: 4px solid var(--admin-accent);
+    padding-inline-start: 10px;
+    font: 700 21px/1.15 var(--isc-face) !important;
+    letter-spacing: .015em;
+    text-transform: uppercase;
+  }
+  #admin-content .overview :is(.recent-list th,.list-heading) {
+    font: 700 15px/1.4 var(--isc-face);
+    text-transform: uppercase;
+    color: var(--admin-muted);
+    letter-spacing: .045em;
+  }
+  #admin-content .overview :is(.recent-list tr, .stock-entry):hover {
+    background: var(--admin-tint);
+  }
+  #admin-content .overview .tag { border-radius: 3px; }
+  #admin-content .dashboard-main-body > .d-flex.mb-24 > h6,
+  #admin-content .catalogue .heading h1 {
+    font: 700 clamp(26px, 2vw, 34px)/1.2 var(--isc-face) !important;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    color: var(--admin-text) !important;
+  }
+  #admin-content .dashboard-main-body > .d-flex.mb-24 {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--admin-border);
+  }
+  #admin-content :is(.dashboard-main-body .card, .catalogue .panel) {
+    border: 1px solid var(--admin-border);
+    border-radius: 4px;
+    box-shadow: none;
+  }
+  #admin-content :is(.dashboard-main-body .card-header, .catalogue .tools) {
+    background: var(--admin-surface);
+    border-bottom: 1px solid var(--admin-border);
+  }
+  #admin-content .card-header .card-title {
+    color: var(--admin-text);
+    font: 700 21px/1.3 var(--isc-face);
+    letter-spacing: .01em;
+  }
+  #admin-content :is(.dashboard-main-body, .catalogue, .order-workspace)
+    :is(.form-control,.form-select,.btn,.filter-toggle,.product-search input,.page-link):not(.rounded-circle) {
+    border-radius: 4px;
+  }
+  #admin-content :is(.dashboard-main-body, .catalogue, .order-workspace)
+    :is(.form-control, .form-select, select, textarea, button, input):focus-visible {
+    outline: 2px solid var(--admin-accent);
+    outline-offset: 2px;
+  }
+  #admin-content :is(.dashboard-main-body, .catalogue, .order-workspace)
+    table > thead > tr > th:not(#invoice *, .table-danger *, .table-warning *) {
+    background-color: var(--admin-tint);
+    color: var(--admin-text);
+    font-weight: 650;
+    border-bottom: 1px solid var(--admin-border);
+  }
+  #admin-content :is(.dashboard-main-body, .catalogue, .order-workspace) table {
+    font-variant-numeric: tabular-nums;
+  }
+  #admin-content .catalogue .panel { border-top: 3px solid var(--admin-accent); }
+  #admin-content .catalogue .tools { border-radius: 0; }
+  #admin-content .catalogue :is(.tools select, .tools input, .tools button, .actions button, .actions a) {
+    border-radius: 4px;
+  }
+  #admin-content .dashboard-main-body .card > .card {
+    border-inline: 0;
+    border-bottom: 0;
+  }
+  #admin-content .dashboard-main-body .card-header > :is(h5, h6):not(.card-title) {
+    font: 700 20px/1.3 var(--isc-face);
+    color: var(--admin-text);
+    border-inline-start: 4px solid var(--admin-accent);
+    padding-inline-start: 10px;
+  }
+  #admin-content .dashboard-main-body .form-label {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  #admin-content .dashboard-main-body .btn-primary {
+    --bs-btn-bg: #2059bf;
+    --bs-btn-border-color: #2059bf;
+    --bs-btn-hover-bg: #174590;
+    --bs-btn-hover-border-color: #174590;
+  }
+  #admin-content .order-workspace .order-filters { gap: 12px; }
+  .admin-workspace .d-footer {
+    border-block-start: 1px solid var(--admin-border);
+    color: var(--admin-muted);
+    background: var(--admin-surface);
+  }
+}

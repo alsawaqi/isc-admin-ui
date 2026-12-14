@@ -218,9 +218,9 @@ const breakdowns = computed(() => {
   display: grid;
   gap: var(--gap);
   grid-template-columns: minmax(0, 1fr);
-  max-width: 1840px;
+  width: 100%;
   margin: 0 auto;
-  padding: 25px clamp(16px, 2.2vw, 36px) 36px;
+  padding: 22px var(--admin-gutter) 36px;
   color: var(--admin-text);
   font-size: 14px;
   line-height: 1.5;
@@ -238,18 +238,29 @@ const breakdowns = computed(() => {
 .overview h1 {
   margin: 0;
   color: var(--admin-text);
-  font-weight: 750;
+  font-family: var(--isc-face);
+  font-weight: 700;
+  text-transform: uppercase;
   font-size: clamp(28px, 2.3vw, 36px) !important;
   line-height: 1.18 !important;
-  letter-spacing: -1px;
+  letter-spacing: .01em;
 }
+.overview-heading::after {
+  content: "";
+  flex: 1;
+  height: 7px;
+  background: var(--admin-rule);
+  color: var(--admin-border);
+  border-top: 1px solid currentColor;
+}
+.range-actions { order: 1; }
 .date-select { position: relative; }
 .date-select select, .reload {
   background: var(--admin-surface);
   border: 1px solid var(--admin-border);
   color: var(--admin-text);
   box-shadow: 0 1px 2px rgb(20 53 93 / 5%);
-  border-radius: 10px;
+  border-radius: 3px;
   height: 44px;
   font-weight: 500;
 }
@@ -264,7 +275,7 @@ const breakdowns = computed(() => {
   @keyframes turning { to { transform: rotate(360deg); } }
 }
 .overview :is(button, select):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
-.dash-error { color: var(--admin-negative); background: var(--admin-surface); border-radius: 10px; padding: 14px; }
+.dash-error { color: var(--admin-negative); background: var(--admin-surface); border-radius: 3px; padding: 14px; }
 .dash-error button { color: inherit; font-weight: 600; text-decoration: underline; }
 .dash-grid { display: grid; gap: var(--gap); min-width: 0; }
 .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: min(var(--gap), 16px); }
@@ -273,13 +284,29 @@ const breakdowns = computed(() => {
   padding: 15px clamp(14px, 1.28vw, 22px) 18px;
   background: var(--admin-surface);
   border: 1px solid var(--admin-border);
-  border-radius: 15px;
+  border-radius: 4px;
   box-shadow: 0 2px 5px rgb(33 63 115 / 3%);
 }
-.kpi-label { font-size: 16px; font-weight: 650; letter-spacing: -.25px; gap: 5px; }
+.kpi-label {
+  font: 700 18px/1.22 var(--isc-face);
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  gap: 5px;
+}
+.kpi:first-child {
+  --admin-muted: #d2e4ff;
+  --admin-positive: #81edd3;
+  --admin-negative: #ffb1ba;
+  color: white;
+  background:
+    repeating-linear-gradient(120deg, transparent 0 14px, #ffffff08 14px 15px),
+    linear-gradient(120deg, #0b2545, #144b87);
+  border-color: #144b87;
+}
+.kpi:first-child .kpi-label i { color: white; background: #ffffff20; }
 .kpi-label i {
   display: grid; flex-shrink: 0; width: 42px; height: 42px; place-items: center;
-  font-size: 23px; font-weight: 400; border-radius: 12px; color: #165ce3; background: #e6efff;
+  font-size: 23px; font-weight: 400; border-radius: 3px; color: #165ce3; background: #e6efff;
 }
 .kpi:nth-child(2) i[class*="cart"] { color: #008471; background: #ddf8f3; }
 .kpi:nth-child(3) i[class*="user"] { color: #7040dc; background: #f0eaff; }
@@ -302,7 +329,7 @@ const breakdowns = computed(() => {
   display: grid; place-items: center; width: 46%; aspect-ratio: 1; border-radius: 50%; max-width: 215px;
 }
 .donut div {
-  width: 69%; aspect-ratio: 1; background: var(--admin-surface); display: flex; flex-direction: column;
+  width: 74%; aspect-ratio: 1; background: var(--admin-surface); display: flex; flex-direction: column;
   align-items: center; justify-content: center; border-radius: 50%; color: var(--admin-muted);
   font-size: clamp(11px, 3.2cqi, 14px); text-align: center; line-height: 1.42;
 }
@@ -312,7 +339,7 @@ const breakdowns = computed(() => {
   display: grid; align-items: center; grid-template-columns: 12px minmax(0,1fr) auto; gap: 9px;
   font-size: 14px; border-bottom: 1px solid var(--admin-line); padding: 10px 0; line-height: 1.4;
 }
-.status-entry span { width: 12px; height: 12px; border-radius: 4px; }
+.status-entry span { width: 12px; height: 12px; border-radius: 2px; }
 .status-entry strong, .data-row strong, .recent-list strong { font-weight: 600; }
 .caption, .data-row small, .recent-list small { display: block; font-size: 12px; margin-top: 2px; color: var(--admin-muted); }
 .recent-list { width: 100%; table-layout: fixed; color: inherit; border-collapse: collapse; }
@@ -347,12 +374,12 @@ const breakdowns = computed(() => {
 .scale span { border-radius: inherit; background: #3779fa; }
 .breakdowns > :nth-child(2) .scale span { background: #11ab98; }
 .breakdowns > :nth-child(3) .scale span { background: #9366ee; }
-.vendor-overview { background: var(--admin-bg); border-radius: 10px; color: var(--admin-muted); padding: 15px; flex-wrap: wrap; }
+.vendor-overview { background: var(--admin-bg); border-radius: 3px; color: var(--admin-muted); padding: 15px; flex-wrap: wrap; }
 .vendor-overview div { flex: 1 1 110px; }
 .vendor-overview strong { display: block; font-size: 17px; color: var(--admin-text); margin-top: 3px; }
 @container (max-width: 213px) {
   .kpi-label { font-size: 14px; }
-  .kpi-label i { width: 34px; height: 34px; font-size: 20px; border-radius: 10px; }
+  .kpi-label i { width: 34px; height: 34px; font-size: 20px; border-radius: 3px; }
   .comparison { font-size: 12px; }
 }
 @media (max-width: 1220px) and (min-width: 1100px), (max-width: 950px) {
@@ -378,11 +405,11 @@ const breakdowns = computed(() => {
   .overview { --gap: 14px; padding-top: 18px; }
   .pair { grid-template-columns: minmax(0, 1fr); }
   .metrics { gap: 10px; }
-  .kpi { padding: 12px; border-radius: 12px; }
+  .kpi { padding: 12px; }
   .kpi-value { font-size: clamp(18px, 13cqi, 24px); margin: 8px 0; }
   .kpi-value.long { font-size: clamp(16px, 11cqi, 23px); }
   .kpi-value small { font-size: 12px; }
-  .kpi-label { font-size: 13px; min-height: 32px; line-height: 1.25; }
+  .kpi-label { font-size: 15px; min-height: 32px; line-height: 1.25; }
   .kpi-label i { width: 30px; height: 30px; font-size: 18px; }
   .comparison { font-size: 12px; line-height: 1.4; }
   .comparison span { flex-basis: 100%; }
@@ -415,5 +442,18 @@ const breakdowns = computed(() => {
   .status-layout { flex-direction: column; gap: 12px; }
   .donut { width: 54%; }
   .kpi-label i { width: 26px; height: 26px; font-size: 16px; }
+}
+@media (max-width: 525px) {
+  .overview-heading::after { display: none; }
+  .range-actions { gap: 8px; }
+}
+@media (min-width: 2220px) {
+  .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview > :not(.charts, .operational, .breakdowns) { grid-column: 1 / -1; }
+  .charts, .breakdowns { grid-column: 1; }
+  .operational { grid-column: 2; grid-row: span 2; }
+  .breakdowns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .metrics { gap: var(--gap); }
+  .charts, .operational { align-items: stretch; }
 }
 </style>

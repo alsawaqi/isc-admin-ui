@@ -66,16 +66,19 @@ onMounted(() => {
 
 <style scoped>
 .admin-workspace {
-  --nav-width: 248px;
+  --nav-width: clamp(238px, 17vw, 278px);
+  --rail-ink: #0a203c;
+  --admin-gutter: clamp(16px, 2vw, 44px);
+  --admin-rule: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 7px);
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
-  --admin-bg: #f3f6fb;
+  --admin-bg: #f1f4f8;
   --admin-surface: #fff;
-  --admin-border: #dce4f0;
-  --admin-text: #101e37;
-  --admin-muted: #576981;
-  --admin-accent: #155be6;
+  --admin-border: #c5d1df;
+  --admin-text: #0b2545;
+  --admin-muted: #52647a;
+  --admin-accent: #2059bf;
   --admin-tint: #edf4ff;
-  --admin-line: #e9eef5;
+  --admin-line: #dee6ef;
   --admin-positive: #04764b;
   --admin-negative: #c12d42;
   min-height: 100dvh;

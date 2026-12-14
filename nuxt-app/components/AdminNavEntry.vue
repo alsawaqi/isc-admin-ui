@@ -61,17 +61,17 @@ watch([active, () => props.activeTo], ([onPath]) => {
   display: flex;
   align-items: center;
   text-align: start;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   padding: 10px 13px;
   min-height: 44px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 3px;
   background: transparent;
   color: #f0f5ff;
   font: inherit;
   font-weight: 500;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.35;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -101,7 +101,14 @@ watch([active, () => props.activeTo], ([onPath]) => {
 .side-children .side-children { margin-inline-start: 10px; }
 .side-link.ancestor { color: #afcfff; font-weight: 600; }
 .side-link:hover { background: #233957; color: #fff; }
-.side-link.selected { color: #fff; background: #175be8; font-weight: 600; }
+.side-link.selected {
+  color: white;
+  background: #2059bf;
+  box-shadow: inset 4px 0 #8fcaff;
+  font-weight: 650;
+}
+.side-link.ancestor { background: #163455; }
+.side-children .side-link.selected { background: #204977; }
 .side-link:focus-visible { outline: 2px solid #d0e3ff; outline-offset: -2px; }
 @media not all and (min-width: 1100px) {
   .side-children .side-link { min-height: 44px; }

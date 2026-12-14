@@ -163,7 +163,14 @@ watch(
   }
 )
 
+function resetCategory() {
+  departmentName.value = '';
+  departmentNamear.value = '';
+  removeCreateImage();
+}
+
 const handleSubmit = async (e: Event) => {
+  if (isSubmit.value) return;
   isSubmit.value = true;
   e.preventDefault();
 
@@ -173,10 +180,7 @@ const handleSubmit = async (e: Event) => {
 
 
     
-    departmentName.value = '';
-    departmentNamear.value = '';
-    createImage.value = null;
-    createPreview.value = null;
+    resetCategory();
     await getdepartment();
 
     flash.success('Category created successfully');
@@ -326,46 +330,46 @@ const toggleSort = (column: string) => {
     </div>
 
     <div class="card h-100 p-0 radius-12 overflow-hidden">
-      <div class="card-body p-40">
-        <form @submit.prevent="handleSubmit">
+      <div class="card-body category-editor">
+        <form @submit.prevent="handleSubmit" @reset="resetCategory">
           <div class="row">
 
-            <div class="col-sm-12">
-              <div class="mb-20">
-                <label for="address" class="form-label fw-semibold text-primary-light text-sm mb-8"> Name* <span
+            <div class="col-sm-12 category-fields">
+              <div>
+                <label for="address" class="form-label fw-semibold text-primary-light text-sm mb-8"> Category name <span
                     class="text-danger-600">*</span></label>
                 <input type="text" v-model="departmentName" class="form-control radius-8" id="address"
-                  placeholder="Enter Your Name" required>
+                  placeholder="Enter category name" required>
               </div>
 
 
-              <div class="mb-20">
-                <label for="addressar" class="form-label fw-semibold text-primary-light text-sm mb-8"> Name (Arabic)* <span
+              <div>
+                <label for="addressar" class="form-label fw-semibold text-primary-light text-sm mb-8"> Category name (Arabic) <span
                     class="text-danger-600">*</span></label>
                 <input type="text" v-model="departmentNamear" class="form-control radius-8" id="addressar"
-                  placeholder="Enter Your Name in Arabic" required>
+                  placeholder="أدخل اسم الفئة" dir="rtl" lang="ar" required>
               </div>
 
-              <div class="mb-20">
+              <div>
 
                 <div class="card h-100 p-0">
                   <div class="card-header border-bottom bg-base py-16 px-24">
-                    <h6 class="text-lg fw-semibold mb-0">Upload With image preview</h6>
+                    <h6 class="text-lg fw-semibold mb-0">Category image</h6>
                   </div>
                   <div class="card-body p-24">
 
                     <div class="upload-image-wrapper d-flex align-items-center gap-3 flex-wrap">
                       <div v-if="createPreview" class="position-relative" style="width: 100px; height: 100px;">
-                        <img :src="createPreview" class="img-fluid radius-8 w-100 h-100 object-fit-cover" />
+                        <img alt="Category preview" :src="createPreview" class="img-fluid radius-8 w-100 h-100 object-fit-cover" />
                         <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0"
-                          @click="removeCreateImage" style="transform: translate(50%, -50%);">×</button>
+                          aria-label="Remove selected image" @click="removeCreateImage" style="transform: translate(50%, -50%);">×</button>
                       </div>
 
                       <label v-else class="upload-file-multiple h-120-px w-120-px border input-form-light radius-8 overflow-hidden border-dashed
                 bg-neutral-50 bg-hover-neutral-200 d-flex align-items-center flex-column justify-content-center gap-1">
-                        <iconify-icon icon="solar:camera-outline" class="text-xl text-secondary-light"></iconify-icon>
+                        <i class="ri-image-add-line text-xl" aria-hidden="true"></i>
                         <span class="fw-semibold text-secondary-light">Upload</span>
-                        <input type="file" hidden accept="image/*" @change="(e: Event) => handleImageChange(e, 'create')" />
+                        <input type="file" class="visually-hidden" accept="image/*" @change="(e: Event) => handleImageChange(e, 'create')" />
                       </label>
                     </div>
 
@@ -379,15 +383,15 @@ const toggleSort = (column: string) => {
 
               </div>
             </div>
-            <div class="d-flex align-items-center justify-content-center gap-3 mt-24">
+            <div class="d-flex flex-wrap align-items-center justify-content-end gap-3 mt-3">
               <button type="reset"
-                class="border border-danger-600 bg-hover-danger-200 text-danger-600 text-md px-40 py-11 radius-8">
+                class="btn btn-outline-secondary px-4 py-11" :disabled="isSubmit">
                 Reset
               </button>
               <button type="submit" class="btn btn-primary border border-primary-600 text-md px-24 py-12 radius-8"
-                :disable="isSubmit">
+                :disabled="isSubmit">
                 <span v-if="isSubmit" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                Save Change
+                Create category
               </button>
 
             </div>
@@ -648,5 +652,22 @@ const toggleSort = (column: string) => {
   border-radius: 12px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, .18);
   padding: 20px;
+}
+.category-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.category-fields .upload-file-multiple:focus-within {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}
+@media (min-width: 768px) {
+  .category-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 32%);
+    align-items: center;
+  }
+  .category-fields > div:last-child { grid-column: 2; grid-row: 1 / span 2; }
+  .category-fields .upload-image-wrapper { justify-content: center; }
 }
 </style>

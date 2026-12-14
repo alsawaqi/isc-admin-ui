@@ -33,11 +33,11 @@ defineProps<{
 <style scoped>
 .dash-panel {
   min-width: 0; display: flex; flex-direction: column;
-  padding: 19px 20px; border: 1px solid var(--admin-border); border-radius: 15px;
+  padding: 19px 20px; border: 1px solid var(--admin-border); border-radius: 4px;
   background: var(--admin-surface); box-shadow: 0 2px 5px rgb(33 63 115 / 3%);
 }
 .dash-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.dash-header h2 { font-size: 19px !important; line-height: 1.3 !important; color: var(--admin-text); font-weight: 700; letter-spacing: -.4px; margin: 0; }
+.dash-header h2 { font-size: 21px !important; line-height: 1.3 !important; color: var(--admin-text); font-weight: 700; letter-spacing: -.4px; margin: 0; }
 .dash-subtitle { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--admin-muted); }
 .dash-header a { display: inline-flex; align-items: center; color: var(--admin-accent); font-size: 14px; font-weight: 600; gap: 4px; }
 .dash-header a:hover { text-decoration: underline; }

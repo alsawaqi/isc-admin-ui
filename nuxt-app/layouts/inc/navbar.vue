@@ -230,8 +230,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .admin-bar {
-  --bar-pad: clamp(16px, 2.2vw, 36px);
-  --bar-accent: #175be8;
+  --bar-pad: var(--admin-gutter);
+  --bar-accent: #2059bf;
   --bar-hover: color-mix(in srgb, var(--bar-accent) 9%, var(--admin-surface));
   position: sticky;
   top: 0;
@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
   color: inherit;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: 4px;
 }
 
 .admin-bar :is(button, ul):focus-visible {
@@ -312,11 +312,12 @@ onBeforeUnmount(() => {
   color: var(--admin-text);
   background: var(--admin-bg);
   border: 1px solid var(--admin-border);
-  border-radius: 9px;
+  border-radius: 4px;
   font: inherit;
   font-size: 16px;
 }
 
+.page-search input:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
 .page-search input::placeholder { color: var(--admin-muted); opacity: 1; }
 .page-search input:focus {
   padding-inline-end: 12px;
@@ -351,7 +352,7 @@ onBeforeUnmount(() => {
 .bar-avatar {
   width: 38px;
   height: 38px;
-  border-radius: 50%;
+  border-radius: 4px;
   background: #dcebff;
   color: #124fbf;
   font-size: 18px;
@@ -369,7 +370,7 @@ onBeforeUnmount(() => {
   color: var(--admin-text);
   border: 1px solid var(--admin-border);
   box-shadow: 0 12px 34px rgb(10 32 70 / 14%);
-  border-radius: 13px;
+  border-radius: 5px;
   overflow-wrap: anywhere;
   padding: 6px;
   font-size: 14px;

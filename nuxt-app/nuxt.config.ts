@@ -80,7 +80,7 @@ export default defineNuxtConfig({
     autoImport: true,
   },
 
-  css: [],
+  css: ['~/assets/css/isc-admin.css'],
   plugins: ["~/plugins/bootstrap.client.ts"],
 
   runtimeConfig: {
