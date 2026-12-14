@@ -7,7 +7,8 @@ import { useAuth } from '~/stores/auth'
 import { dashboardRanges, useDashboard } from '~/composables/useDashboard'
 import { adminStatusClass, adminStatusLabel as label } from '~/utils/adminAccessibility.js'
 import { adminAccessTargets } from '~/utils/adminAccess'
-import { dashboardNumber as format, dashboardDate, dashboardDelta as delta } from '~/utils/dashboardDisplay'
+import { dashboardShortcuts } from '~/utils/adminNavigation'
+import { dashboardNumber as format, dashboardDate, dashboardDelta as delta, statusShare } from '~/utils/dashboardDisplay'
 
 definePageMeta({ layout: 'admin', ssr: false, middleware: ['permission'], permission: 'dashboard' })
 const auth = useAuth()
@@ -22,6 +23,7 @@ function destination(permission: string) {
   if (auth.permissions.includes(permission)) return adminAccessTargets.find(page => page.permission === permission)?.path
 }
 
+const shortcuts = computed(() => dashboardShortcuts(auth.permissions))
 const cards = computed(() => [
   { name: 'Revenue', icon: 'database-2', money: true, metric: summary.data?.cards.revenue },
   { name: 'Orders', icon: 'shopping-cart-2', money: false, metric: summary.data?.cards.orders },
@@ -108,18 +110,29 @@ const breakdowns = computed(() => {
         </article>
       </div>
 
+      <nav v-if="shortcuts.length" class="shortcuts" aria-label="Quick access">
+        <NuxtLink v-for="page in shortcuts" :key="page.path" :to="page.path" :prefetch="false">
+          <i :class="page.icon" aria-hidden="true" />
+          {{ page.label }}
+          <i class="ri-arrow-right-up-line" aria-hidden="true" />
+        </NuxtLink>
+      </nav>
+
       <div class="dash-grid charts">
         <Panel title="Order trend" :source="trend" custom-heading>
           <Trend v-if="trend.data" :trend="trend.data" :days="days" />
         </Panel>
-        <Panel title="Order status" :source="summary">
+        <Panel title="Order status" :subtitle="dashboardRanges[range]" :source="summary">
           <div class="status-layout">
             <div class="donut" :style="{ background: ring }">
               <div><strong>{{ format(total) }}</strong>Total orders</div>
             </div>
             <div class="status-legend">
               <div v-for="row in statuses" :key="row.label" class="status-entry">
-                <span :style="{ background: row.color }" />{{ label(row.label) }}<strong>{{ format(row.total) }}</strong>
+                <span :style="{ background: row.color }" aria-hidden="true" />
+                <div>{{ label(row.label) }}</div>
+                <strong>{{ format(row.total) }}</strong>
+                <small v-if="total">{{ statusShare(Number(row.total), total) }}</small>
               </div>
               <div v-if="!total" class="caption">No orders in this period.</div>
             </div>
@@ -277,6 +290,36 @@ const breakdowns = computed(() => {
 .overview :is(button, select):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
 .dash-error { color: var(--admin-negative); background: var(--admin-surface); border-radius: 3px; padding: 14px; }
 .dash-error button { color: inherit; font-weight: 600; text-decoration: underline; }
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  align-items: stretch;
+  gap: 10px;
+}
+.shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 14px;
+  color: var(--admin-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+}
+.shortcuts i { font-size: 19px; color: var(--admin-accent); line-height: 1; }
+.shortcuts i:last-child { margin-inline-start: auto; font-size: 16px; color: var(--admin-muted); }
+.shortcuts a:is(:hover,:focus-visible) { border-color: var(--admin-accent); background: var(--admin-tint); }
+.shortcuts a:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+@media (max-width: 850px) {
+  .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shortcuts a { font-size: 13px; padding-inline: 10px; gap: 7px; }
+  .shortcuts a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .shortcuts i:last-child { display: none; }
+}
 .dash-grid { display: grid; gap: var(--gap); min-width: 0; }
 .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: min(var(--gap), 16px); }
 .kpi {
@@ -284,13 +327,13 @@ const breakdowns = computed(() => {
   padding: 15px clamp(14px, 1.28vw, 22px) 18px;
   background: var(--admin-surface);
   border: 1px solid var(--admin-border);
-  border-radius: 4px;
-  box-shadow: 0 2px 5px rgb(33 63 115 / 3%);
+  border-radius: 10px;
+  box-shadow: var(--admin-shadow);
 }
 .kpi-label {
-  font: 700 18px/1.22 var(--isc-face);
-  text-transform: uppercase;
-  letter-spacing: .025em;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
   gap: 5px;
 }
 .kpi:first-child {
@@ -299,14 +342,14 @@ const breakdowns = computed(() => {
   --admin-negative: #ffb1ba;
   color: white;
   background:
-    repeating-linear-gradient(120deg, transparent 0 14px, #ffffff08 14px 15px),
-    linear-gradient(120deg, #0b2545, #144b87);
+    repeating-radial-gradient(circle at 115% 140%, transparent 0 15px, #a7d4ff1c 16px 17px),
+    linear-gradient(115deg, #0b2545 15%, #164d91);
   border-color: #144b87;
 }
 .kpi:first-child .kpi-label i { color: white; background: #ffffff20; }
 .kpi-label i {
   display: grid; flex-shrink: 0; width: 42px; height: 42px; place-items: center;
-  font-size: 23px; font-weight: 400; border-radius: 3px; color: #165ce3; background: #e6efff;
+  font-size: 23px; font-weight: 400; border-radius: 10px; color: #165ce3; background: #e6efff;
 }
 .kpi:nth-child(2) i[class*="cart"] { color: #008471; background: #ddf8f3; }
 .kpi:nth-child(3) i[class*="user"] { color: #7040dc; background: #f0eaff; }
@@ -324,12 +367,12 @@ const breakdowns = computed(() => {
 .loss { color: var(--admin-negative); }
 .charts, .operational { grid-template-columns: minmax(0, 1.65fr) minmax(355px, 1fr); }
 .charts > section { min-height: 315px; }
-.status-layout { flex: 1; gap: 6%; container-type: inline-size; }
+.status-layout { flex: 1; gap: 5%; container-type: inline-size; }
 .donut {
-  display: grid; place-items: center; width: 46%; aspect-ratio: 1; border-radius: 50%; max-width: 215px;
+  display: grid; place-items: center; width: 42%; aspect-ratio: 1; border-radius: 50%; max-width: 215px;
 }
 .donut div {
-  width: 74%; aspect-ratio: 1; background: var(--admin-surface); display: flex; flex-direction: column;
+  width: 79%; aspect-ratio: 1; background: var(--admin-surface); display: flex; flex-direction: column;
   align-items: center; justify-content: center; border-radius: 50%; color: var(--admin-muted);
   font-size: clamp(11px, 3.2cqi, 14px); text-align: center; line-height: 1.42;
 }
@@ -339,7 +382,9 @@ const breakdowns = computed(() => {
   display: grid; align-items: center; grid-template-columns: 12px minmax(0,1fr) auto; gap: 9px;
   font-size: 14px; border-bottom: 1px solid var(--admin-line); padding: 10px 0; line-height: 1.4;
 }
-.status-entry span { width: 12px; height: 12px; border-radius: 2px; }
+.status-entry span { width: 10px; height: 10px; border-radius: 50%; }
+.status-entry small { grid-column: 2 / -1; font-size: 12px; color: var(--admin-muted); }
+.status-entry:last-child { border-bottom: 0; }
 .status-entry strong, .data-row strong, .recent-list strong { font-weight: 600; }
 .caption, .data-row small, .recent-list small { display: block; font-size: 12px; margin-top: 2px; color: var(--admin-muted); }
 .recent-list { width: 100%; table-layout: fixed; color: inherit; border-collapse: collapse; }
@@ -434,6 +479,11 @@ const breakdowns = computed(() => {
   .donut { width: 43%; }
   .status-entry { font-size: 13px; grid-template-columns: 10px minmax(0,1fr) auto; gap: 6px; }
   .status-entry span { width: 10px; height: 10px; }
+}
+.status-entry { row-gap: 1px; }
+@container (min-width: 540px) {
+  .status-entry { grid-template-columns: 12px minmax(0, 1fr) auto 58px; }
+  .status-entry small { grid-column: 4; text-align: end; }
 }
 .kpi-value.wide { font-size: clamp(12px, 9.5cqi, 24px); }
 .kpi-value.wide small { display: block; margin-bottom: 2px; }

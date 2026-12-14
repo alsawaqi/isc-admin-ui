@@ -33,8 +33,8 @@ defineProps<{
 <style scoped>
 .dash-panel {
   min-width: 0; display: flex; flex-direction: column;
-  padding: 19px 20px; border: 1px solid var(--admin-border); border-radius: 4px;
-  background: var(--admin-surface); box-shadow: 0 2px 5px rgb(33 63 115 / 3%);
+  padding: 19px 20px; border: 1px solid var(--admin-border); border-radius: 10px;
+  background: var(--admin-surface); box-shadow: var(--admin-shadow);
 }
 .dash-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .dash-header h2 { font-size: 21px !important; line-height: 1.3 !important; color: var(--admin-text); font-weight: 700; letter-spacing: -.4px; margin: 0; }

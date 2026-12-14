@@ -20,14 +20,12 @@
     border-inline: .18em solid var(--admin-accent, #2059bf);
   }
   #admin-content :is(.chart-heading, .dash-header) h2 {
-    border-inline-start: 4px solid var(--admin-accent);
-    padding-inline-start: 10px;
-    font: 700 21px/1.15 var(--isc-face) !important;
-    letter-spacing: .015em;
-    text-transform: uppercase;
+    font: 650 18px/1.3 "Inter", "Segoe UI", system-ui, sans-serif !important;
+    letter-spacing: -.02em;
   }
   #admin-content .overview :is(.recent-list th,.list-heading) {
-    font: 700 15px/1.4 var(--isc-face);
+    font-size: 12px;
+    font-weight: 650;
     text-transform: uppercase;
     color: var(--admin-muted);
     letter-spacing: .045em;
@@ -35,7 +33,17 @@
   #admin-content .overview :is(.recent-list tr, .stock-entry):hover {
     background: var(--admin-tint);
   }
-  #admin-content .overview .tag { border-radius: 3px; }
+  #admin-content .overview .tag { border-radius: 5px; font-weight: 600; }
+  #admin-content .overview .tag::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-inline-end: 5px;
+    vertical-align: middle;
+    background: currentColor;
+    border-radius: 50%;
+  }
   #admin-content .dashboard-main-body > .d-flex.mb-24 > h6,
   #admin-content .catalogue .heading h1 {
     font: 700 clamp(26px, 2vw, 34px)/1.2 var(--isc-face) !important;
@@ -49,8 +57,8 @@
   }
   #admin-content :is(.dashboard-main-body .card, .catalogue .panel) {
     border: 1px solid var(--admin-border);
-    border-radius: 4px;
-    box-shadow: none;
+    border-radius: 10px;
+    box-shadow: var(--admin-shadow);
   }
   #admin-content :is(.dashboard-main-body .card-header, .catalogue .tools) {
     background: var(--admin-surface);
@@ -63,7 +71,7 @@
   }
   #admin-content :is(.dashboard-main-body, .catalogue, .order-workspace)
     :is(.form-control,.form-select,.btn,.filter-toggle,.product-search input,.page-link):not(.rounded-circle) {
-    border-radius: 4px;
+    border-radius: 6px;
   }
   #admin-content :is(.dashboard-main-body, .catalogue, .order-workspace)
     :is(.form-control, .form-select, select, textarea, button, input):focus-visible {
@@ -81,9 +89,16 @@
     font-variant-numeric: tabular-nums;
   }
   #admin-content .catalogue .panel { border-top: 3px solid var(--admin-accent); }
-  #admin-content .catalogue .tools { border-radius: 0; }
+  #admin-content .catalogue .tools { border-radius: 8px 8px 0 0; }
+  #admin-content .dashboard-main-body .card-header:first-child { border-radius: 9px 9px 0 0; }
+  #admin-content .dashboard-main-body .form-label { color: var(--admin-text); }
+  #admin-content .dashboard-main-body :is(.form-control,.form-select):focus {
+    border-color: var(--admin-accent);
+    box-shadow: 0 0 0 3px var(--admin-tint);
+  }
+  #admin-content .order-workspace tbody tr:focus-within { outline: 2px solid var(--admin-accent); outline-offset: -2px; }
   #admin-content .catalogue :is(.tools select, .tools input, .tools button, .actions button, .actions a) {
-    border-radius: 4px;
+    border-radius: 6px;
   }
   #admin-content .dashboard-main-body .card > .card {
     border-inline: 0;

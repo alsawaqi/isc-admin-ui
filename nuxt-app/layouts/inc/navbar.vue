@@ -312,7 +312,7 @@ onBeforeUnmount(() => {
   color: var(--admin-text);
   background: var(--admin-bg);
   border: 1px solid var(--admin-border);
-  border-radius: 4px;
+  border-radius: 9px;
   font: inherit;
   font-size: 16px;
 }
@@ -352,7 +352,7 @@ onBeforeUnmount(() => {
 .bar-avatar {
   width: 38px;
   height: 38px;
-  border-radius: 4px;
+  border-radius: 50%;
   background: #dcebff;
   color: #124fbf;
   font-size: 18px;

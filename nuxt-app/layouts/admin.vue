@@ -71,9 +71,10 @@ onMounted(() => {
   --admin-gutter: clamp(16px, 2vw, 44px);
   --admin-rule: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 7px);
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
-  --admin-bg: #f1f4f8;
+  --admin-bg: #f3f6fa;
+  --admin-shadow: 0 2px 4px rgb(20 49 89 / 4%), 0 6px 18px rgb(20 49 89 / 3%);
   --admin-surface: #fff;
-  --admin-border: #c5d1df;
+  --admin-border: #ced9e7;
   --admin-text: #0b2545;
   --admin-muted: #52647a;
   --admin-accent: #2059bf;

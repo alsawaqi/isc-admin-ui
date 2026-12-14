@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { ApexOptions } from 'apexcharts'
 import type { OrderTrend } from '~/composables/useDashboard'
-import { dashboardDelta as delta, dashboardNumber as format } from '~/utils/dashboardDisplay'
+import { dashboardDelta as delta, dashboardNumber as format, dashboardTick } from '~/utils/dashboardDisplay'
 
 const props = defineProps<{ trend: OrderTrend; days: number }>()
 const metric = ref<'amount' | 'count'>('amount')
@@ -38,7 +38,7 @@ const options = computed<ApexOptions>(() => ({
     categories: props.trend.chart.categories,
     tickAmount: Math.min(props.days - 1, narrow.value ? 3 : 7),
     axisBorder: { show: false }, axisTicks: { show: false },
-    labels: { rotate: 0, hideOverlappingLabels: true, trim: false },
+    labels: { rotate: 0, hideOverlappingLabels: true, trim: false, formatter: dashboardTick },
     tooltip: { enabled: false },
   },
   yaxis: {
@@ -49,6 +49,7 @@ const options = computed<ApexOptions>(() => ({
     labels: { formatter: value => compact.format(value) },
   },
   tooltip: {
+    x: { formatter: (_, { dataPointIndex }) => props.trend.chart.categories[dataPointIndex] },
     y: { formatter: value => amount.value ? 'OMR ' + format(value, true) : format(value) },
   },
 }))

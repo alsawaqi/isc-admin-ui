@@ -5,7 +5,8 @@ import { effectScope, nextTick, ref } from 'vue'
 
 const jiti = createJiti(import.meta.url)
 const { useDashboard } = await jiti.import('../composables/useDashboard.ts')
-const { dashboardNumber, dashboardDate, dashboardDelta } = await jiti.import('../utils/dashboardDisplay.ts')
+const { dashboardShortcuts } = await jiti.import('../utils/adminNavigation.ts')
+const { dashboardNumber, dashboardDate, dashboardDelta, dashboardTick, statusShare } = await jiti.import('../utils/dashboardDisplay.ts')
 
 function setup(t) {
   const requests = []
@@ -102,4 +103,29 @@ test('display distinguishes no prior period, zero, and unknown amounts', () => {
   assert.equal(dashboardNumber(0, true), '0.000')
   assert.equal(dashboardNumber('1200.653', true), '1,200.653')
   assert.equal(dashboardDate('invalid'), '—')
+})
+
+test('dashboard links only include the intended pages granted to the user', () => {
+  assert.deepEqual(dashboardShortcuts(['dashboard', 'vendors']), [])
+  assert.deepEqual(dashboardShortcuts(['product activation']).map(page => page.path), ['/admin/product/viewproducts'])
+  assert.deepEqual(dashboardShortcuts(['product master', 'product stock', 'orders placed', 'product master']).map(page => page.path),
+    ['/admin/orders/ordersplaced', '/admin/product/stock', '/admin/product/import'])
+})
+
+test('trend ticks preserve calendar dates and keep non-date labels intact', () => {
+  assert.equal(dashboardTick('2026-01-01'), '1 Jan')
+  assert.equal(dashboardTick('2026-12-31'), '31 Dec')
+  assert.equal(dashboardTick('2026-02-30'), '2026-02-30')
+  assert.equal(dashboardTick('Dec 1'), 'Dec 1')
+})
+
+test('status shares distinguish tiny counts, empty periods and complete totals', () => {
+  assert.equal(statusShare(0, 0), '')
+  assert.equal(statusShare(0, 30), '0%')
+  assert.equal(statusShare(1, 3), '33.3%')
+  assert.equal(statusShare(1, 3000), '<0.1%')
+  assert.equal(statusShare(2999, 3000), '>99.9%')
+  assert.equal(statusShare(2, 2), '100%')
+  assert.equal(statusShare(NaN, 2), '')
+  assert.equal(statusShare(7, 5), '')
 })

@@ -205,7 +205,9 @@ onMounted(() => {
                 </td>
                 <td class="price">
                   <strong>OMR {{ Number(row.Product_Price || 0).toFixed(3) }}</strong>
-                  <span>Stock {{ row.Product_Stock ?? '—' }}</span>
+                  <span :class="{ depleted: row.Product_Stock != null && Number(row.Product_Stock) <= 0 }">
+                    Stock {{ row.Product_Stock ?? '—' }}
+                  </span>
                   <small v-if="vendor">Commission {{ commission(row) }}</small>
                 </td>
                 <td class="state">
@@ -321,6 +323,17 @@ strong { font-size: 15px; font-weight: 600; color: var(--ink); }
 .category span + span, .price span { color: var(--muted); margin-top: 3px; font-size: 13px; }
 small { color: var(--muted); margin-top: 6px; font-size: 12px; }
 .price { font-variant-numeric: tabular-nums; }
+.price .depleted { color: var(--admin-negative); font-weight: 600; }
+.codes { font-family: ui-monospace, monospace; letter-spacing: .015em; }
+.state span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-inline-end: 6px;
+  align-self: center;
+}
 .state span { display: inline-flex; border-radius: 20px; background: #edf1f6; color: #43526a; padding: 4px 10px; font-weight: 600; font-size: 12px; }
 .state .badge-active { color: #066043; background: #dcf7ec; }
 .state .badge-deleted { color: #a31f33; background: #ffe5e8; }
@@ -338,9 +351,11 @@ small { color: var(--muted); margin-top: 6px; font-size: 12px; }
   padding: 0 8px;
 }
 .actions i { font-size: 16px; }
-.actions .primary { color: var(--accent); }
-.actions .remove { flex: 0 0 38px; color: #bb3646; }
-.actions .extras button { font-size: 12px; padding-inline: 4px; }
+.actions .primary { background: #2059bf; color: white; border-color: #2059bf; font-weight: 600; }
+.actions .primary:hover { background: #16478f; color: white; }
+.actions .remove { flex: 0 0 38px; color: var(--admin-negative); }
+.actions .remove:hover { background: #a51d36; border-color: #a51d36; color: white; }
+.actions .extras button { font-size: 12px; padding-inline: 4px; color: var(--accent); font-weight: 500; }
 button:hover, .actions a:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
 :focus-visible, .catalogue :deep(footer :focus-visible) { outline: 2px solid #4279cc; outline-offset: 2px; }
 @container (max-width: 920px) {

@@ -12,6 +12,20 @@ export type AdminNavSection = {
   items: AdminNavItem[]
 }
 
+const shortcuts = [
+  { path: '/admin/orders/ordersplaced', icon: 'ri-shopping-cart-2-line' },
+  { path: '/admin/product/viewproducts', icon: 'ri-box-3-line' },
+  { path: '/admin/product/stock', icon: 'ri-stack-line' },
+  { path: '/admin/product/import', icon: 'ri-file-excel-2-line' },
+]
+
+export function dashboardShortcuts(permissions: string[]) {
+  return shortcuts.flatMap(({ path, icon }) => {
+    const page = adminAccessTargets.find(target => target.path === path)
+    return page && permissions.includes(page.permission) ? [{ ...page, icon }] : []
+  })
+}
+
 export function buildAdminNavigation(permissions: string[]): AdminNavSection[] {
   // Match middleware/permission.ts. Groups are labels, not extra access checks.
   const granted = new Set(permissions)

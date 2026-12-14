@@ -66,7 +66,7 @@ watch([active, () => props.activeTo], ([onPath]) => {
   padding: 10px 13px;
   min-height: 44px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 7px;
   background: transparent;
   color: #f0f5ff;
   font: inherit;
@@ -76,7 +76,8 @@ watch([active, () => props.activeTo], ([onPath]) => {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.side-link i { font-size: 20px; line-height: 1; color: inherit; }
+.side-link i { font-size: 20px; line-height: 1; color: #b7cfea; }
+.side-link:is(.selected,.ancestor,:hover) i { color: white; }
 .side-link .expand-arrow {
   margin-inline-start: auto;
   font-size: 18px;
@@ -85,7 +86,7 @@ watch([active, () => props.activeTo], ([onPath]) => {
 .side-link[aria-expanded="true"] .expand-arrow { transform: rotate(90deg); }
 .side-children {
   margin: 3px 0 5px;
-  margin-inline-start: 22px;
+  margin-inline-start: 21px;
   border-inline-start: 1px solid #364865;
   padding: 0;
   padding-inline-start: 7px;
@@ -96,15 +97,15 @@ watch([active, () => props.activeTo], ([onPath]) => {
   gap: 4px;
   font-size: 14px;
   font-weight: 400;
-  color: #ccd9eb;
+  color: #d4dfef;
 }
 .side-children .side-children { margin-inline-start: 10px; }
 .side-link.ancestor { color: #afcfff; font-weight: 600; }
 .side-link:hover { background: #233957; color: #fff; }
 .side-link.selected {
   color: white;
-  background: #2059bf;
-  box-shadow: inset 4px 0 #8fcaff;
+  background: #1e59bc;
+  box-shadow: inset 3px 0 #98d5ff;
   font-weight: 650;
 }
 .side-link.ancestor { background: #163455; }

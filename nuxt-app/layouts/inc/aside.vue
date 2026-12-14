@@ -141,20 +141,20 @@ watch([activeTo, () => props.sections], revealActivePage, { flush: 'post' })
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #b1c9e8;
+  color: #abc5e6;
   padding: 0 13px 10px;
   font-weight: 700;
   font-size: 12px;
   line-height: 18px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .rail-title::after {
   content: "";
   flex: 1;
-  height: 5px;
-  background: var(--admin-rule);
-  opacity: .4;
+  height: 1px;
+  background: currentColor;
+  opacity: .22;
 }
 .rail-section ul { margin: 0; padding: 0; list-style: none; }
 .rail-footer { padding: 0 11px max(10px, env(safe-area-inset-bottom)); }
